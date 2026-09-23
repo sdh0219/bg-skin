@@ -116,8 +116,9 @@ async function writePresetSettings(p) {
 /**
  * 按当前亮/暗主题自动套预设。
  * quiet=true 时仅在「当前图与目标不一致」时写入并 apply。
+ * silent=true（默认）时不弹重载对话框，仅状态栏提示——自动路径不该打扰用户。
  */
-async function syncPresetByTheme(quiet) {
+async function syncPresetByTheme(quiet, silent = true) {
   const cfg = getConfig();
   if (!cfg.enabled || !cfg.autoPresetByTheme) return false;
   const presetId = isLightTheme() ? cfg.lightPreset : cfg.darkPreset;
@@ -132,7 +133,7 @@ async function syncPresetByTheme(quiet) {
   const ok = await writePresetSettings(p);
   if (!ok) return false;
   log(`主题联动 → ${p.name}（${isLightTheme() ? '亮色' : '暗色'}主题）`);
-  applyFlow(`已按主题套用「${p.name}」`);
+  applyFlow(`已按主题套用「${p.name}」`, { silent });
   return true;
 }
 
@@ -154,8 +155,9 @@ const BUCKET_LABEL = {
 /**
  * 按当前时段套预设。quiet=true 时仅在图不一致时写入。
  * 若同时开了主题联动，时段优先（用户显式选了按点换肤）。
+ * silent=true（默认）时不弹重载对话框——定时器/启动路径不该打扰用户。
  */
-async function syncPresetByTime(quiet) {
+async function syncPresetByTime(quiet, silent = true) {
   const cfg = getConfig();
   if (!cfg.enabled || !cfg.autoPresetByTime) return false;
   const bucket = hourBucket(new Date().getHours());
@@ -171,7 +173,7 @@ async function syncPresetByTime(quiet) {
   const ok = await writePresetSettings(p);
   if (!ok) return false;
   log(`时段联动 → ${p.name}（${BUCKET_LABEL[bucket]}）`);
-  applyFlow(`已按时段套用「${p.name}」`);
+  applyFlow(`已按时段套用「${p.name}」`, { silent });
   return true;
 }
 
@@ -301,8 +303,12 @@ function showOutputButton(message, level) {
   });
 }
 
-/** 应用并提示重载。what：动作描述，如 "背景图已更新"。 */
-function applyFlow(what) {
+/**
+ * 应用并提示重载。what：动作描述，如 "背景图已更新"。
+ * opts.silent=true 时不弹重载对话框，改为 5 秒状态栏提示（自动换肤用）。
+ */
+function applyFlow(what, opts) {
+  const silent = !!(opts && opts.silent);
   let result;
   const cfg = getConfig();
   if (cfg.enabled && cfg.images.length > 0 && !ensureImageUsable(cfg)) {
@@ -330,7 +336,12 @@ function applyFlow(what) {
     showOutputButton(result.warnings[0], 'warning');
   }
   if (result.changed && result.changed.length > 0) {
-    offerReload(`${what}，`);
+    if (silent) {
+      log(`${what}（静默应用，重载窗口后可见）`);
+      vscode.window.setStatusBarMessage(`$(paintcan) ${what} · 重载后生效`, 5000);
+    } else {
+      offerReload(`${what}，`);
+    }
   } else {
     log(`${what}: 文件无变化，无需重载`);
   }
@@ -390,7 +401,7 @@ async function cmdToggleThemePreset() {
   await updateSetting('autoPresetByTheme', next);
   log(next ? '已开启主题联动' : '已关闭主题联动');
   if (next) {
-    await syncPresetByTheme(false);
+    await syncPresetByTheme(false, false);
     vscode.window.showInformationMessage(
       `bg-skin：已开启主题联动（亮→${cfg.lightPreset}，暗→${cfg.darkPreset}）。切主题后自动换肤。`
     );
@@ -406,7 +417,7 @@ async function cmdToggleTimePreset() {
   await updateSetting('autoPresetByTime', next);
   log(next ? '已开启时段联动' : '已关闭时段联动');
   if (next) {
-    await syncPresetByTime(false);
+    await syncPresetByTime(false, false);
     const bucket = hourBucket(new Date().getHours());
     const tp = getConfig().timePresets || {};
     vscode.window.showInformationMessage(
