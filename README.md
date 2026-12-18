@@ -1,13 +1,20 @@
-# bg-skin — 自定义编辑器背景
+# bg-skin — VS Code 壁纸中心 & 自定义编辑器背景
 
-选择你自己的图片作为 VS Code 编辑器背景（类似手机壁纸：图片在编辑器内容下方透出），支持透明度 / 模糊 / 位置调节。对标 `shalldie.background` 与 `AShujiao.background-cover`。
+把 VS Code 打造成拥有**可视化壁纸中心**的个性工作台：提供实时编辑器预览舞台、内置二次元预设馆、本地图库缩略图网格、透明度 / 模糊 / 位置微调与纯 CSS 动效（樱花/星空/细雨），并自动处理校验和与卸载还原。对标 `shalldie.background` 与 `AShujiao.background-cover`。
 
-> **English** | Pick your own local images as the VS Code editor background, with opacity / blur / position control. The extension patches VS Code's workbench files and keeps checksums consistent, restores originals on uninstall, and re-applies the patch automatically after VS Code upgrades.
+> **English** | Turn VS Code into a Wallpaper Center: live editor preview studio, built-in anime presets, local image gallery grid, opacity / blur / position controls, and CSS-only dynamic effects (sakura / stars / rain). The extension patches VS Code's workbench files safely with auto checksum fixing, upgrade re-patching, and clean uninstall restoration.
 
 ## 📥 安装
 
 - **普通用户（免构建）**：到 [Releases](https://github.com/sdh0219/bg-skin/releases) 下载 `.vsix` 安装包，保姆级图文教程见 **[INSTALL.md](INSTALL.md)**。
 - **开发者**：见下方"安装（开发阶段）"。
+
+### 版本代际说明
+
+| 代际 | 版本 / 分支 | 定位与核心特点 |
+| --- | --- | --- |
+| **第一代（经典轻量版）** | `v0.2.0` / `v0.5.1`（`release/v0.x`） | 轻量命令菜单路线：`v0.2.0`（23 KB 纯净无内置图）；`v0.5.1` 含 6 套内置预设、图库轮换与主题/时段静默换肤 |
+| **第二代（壁纸中心版）** | `v1.0.0+`（`main`） | 升级为「可视化壁纸中心」：仿真编辑器实时预览舞台 + 预设馆 + 本地图库网格 + 纯 CSS 动态皮肤 + 全平台与稳定性全面加固 |
 
 ## 工作原理与安全设计
 
@@ -22,13 +29,17 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 
 ## 命令（Ctrl+Shift+P）
 
+点击右下角状态栏 **`壁纸中心`** 按钮可直接打开可视化面板，也可通过命令面板调用：
+
 | 命令 | 说明 |
 | --- | --- |
-| `bg-skin: 预设皮肤（二次元）` | 内置 6 套动漫壁纸 + 推荐参数，一键套用 |
+| `bg-skin: 打开壁纸中心` | 打开 Webview 可视化壁纸中心（实时预览 / 预设馆 / 本地图库 / 智能换肤） |
+| `bg-skin: 预设皮肤（二次元）` | 内置 6 套动漫壁纸 + 推荐动效/参数，一键套用 |
 | `bg-skin: 随机换一套预设` | 从内置预设里随机换 |
 | `bg-skin: 按亮/暗主题自动换肤` | 亮色→樱花，暗色→星空（可在设置里改） |
 | `bg-skin: 按时段自动换肤（早/午/晚/夜）` | 早森林 / 午樱花 / 晚书桌 / 夜星空 |
-| `bg-skin: 背景设置菜单` | 快捷菜单（状态栏右下角 Background 按钮同款） |
+| `bg-skin: 选择背景动效（樱花/星空/细雨）` | 纯 CSS 动效：樱花飘落 / 星空闪烁 / 细雨蒙蒙 |
+| `bg-skin: 背景设置菜单` | 快捷命令菜单 |
 | `bg-skin: 选择图库文件夹（随机轮换）` | 指定文件夹，后续随机从这里换图 |
 | `bg-skin: 选择背景图（可多选）` | 文件选择器选图，当前显示第一张 |
 | `bg-skin: 随机切换背景图` | 从图库/已选图片中随机轮换 |
@@ -44,7 +55,7 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 ```jsonc
 {
   "bgSkin.enabled": true,
-  "bgSkin.images": ["D:/图库/壁纸.png"],   // 多选后自动写入
+  "bgSkin.images": ["preset:sakura"],       // 支持本地绝对路径或内置 preset:<id>
   "bgSkin.imageFolder": "D:/图库",          // 可选：图库文件夹，随机轮换从这里扫
   "bgSkin.rotateOnStartup": false,          // 可选：启动时自动换一张
   "bgSkin.opacity": 0.18,                   // behind 模式
@@ -59,7 +70,8 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
   },
   "bgSkin.blur": 0,
   "bgSkin.position": "cover",
-  "bgSkin.mode": "behind"
+  "bgSkin.mode": "behind",
+  "bgSkin.effect": "none"                   // none | sakura | stars | rain（纯 CSS 动效）
 }
 ```
 
@@ -94,8 +106,8 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 
 ```
 npm i -g @vscode/vsce
-vsce package          # 生成 bg-skin-0.2.0.vsix
-code --install-extension bg-skin-0.2.0.vsix
+vsce package          # 生成 bg-skin-1.0.0.vsix
+code --install-extension bg-skin-1.0.0.vsix
 ```
 
 调试：F5 启动 Extension Development Host（宿主与正式版共用同一份核心文件，补丁行为完全一致）。
@@ -112,7 +124,8 @@ node scripts/apply-dev.js status|apply|restore   # CLI 直接操作（开发与�
 
 - 注入目标：`resources/app/out/vs/workbench/workbench.desktop.main.css`（尾部追加标记块）；CSP 放行需改 `out/vs/code/electron-browser/workbench/workbench.html` 的 `img-src` 增加 `file:`。
 - 校验和：`product.json → checksums`，键为相对 `out/` 的 POSIX 路径；算法按版本自动探测（1.119 实测 sha256-base64-去尾`=`，旧版为 sha1 世代）。
-- 背景层：`body::after`（behind 模式 `z-index: -1` 在内容之下并透明化容器；overlay 模式 `z-index: 99998` 置顶水印），标签页、标题栏、弹窗在 behind 模式下保留原配色保证可读性。
+- 背景层：`body::after`（behind 模式壁纸 `z-index: -2` 在内容之下并透明化容器；overlay 模式 `z-index: 99998` 置顶水印），标签页、标题栏、弹窗在 behind 模式下保留原配色保证可读性。
+- 动效层：纯 CSS keyframes（零脚本注入）。`stars` 通过 `body::before` 径向渐变星点 + 透明度呼吸实现零 DOM 粒子；`sakura` / `rain` 在 `workbench.html` 注入少量 `pointer-events: none` 粒子元素（含相位交错与 `prefers-reduced-motion` 支持）。behind 模式动效 `z-index: -1`（壁纸之上、内容之下），overlay 模式 `99999`。
 
 ## Roadmap
 
@@ -120,6 +133,8 @@ node scripts/apply-dev.js status|apply|restore   # CLI 直接操作（开发与�
 - [x] 图库文件夹轮换
 - [x] overlay 独立透明度
 - [x] 预设"皮肤"（二次元壁纸 + 参数一键应用）
+- [x] 动态皮肤（纯 CSS 动效：樱花飘落 / 星空闪烁 / 细雨蒙蒙）
+- [x] 可视化壁纸中心（Webview 实时编辑器预览 + 预设馆 + 本地图库网格 + 智能换肤面板）
 - [ ] 状态栏右键菜单
 - [ ] 中英双语 README + 市场截图
 

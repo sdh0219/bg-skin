@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0 (2026-12-18)
+
+第二代产品发布：可视化壁纸中心 + 动态皮肤 + 全面架构升级：
+
+- **可视化壁纸中心**：新增 Webview 面板（`bgSkin.openCenter`），提供实时编辑器预览舞台（含明暗预览底色、实时 CSS 动效）、精选二次元预设馆卡片、我的本地图库缩略图网格与智能换肤可视化配置；状态栏入口升级为「壁纸中心」
+- **动态皮肤修复与增强**：
+  - 修复 `stars`（星空闪烁）缺少 DOM 容器导致不渲染的 Bug，改用 `body::before` 实现真正的零 DOM 粒子闪烁
+  - 为 `sakura` / `rain` 粒子增加独立交错相位延迟，优化 `rain` 为 10° 微斜快速下落（0.9~1.7s）
+  - 增加 `prefers-reduced-motion` 无障碍支持；切换回 `none` 时同步清理空行
+- **稳定性与工程修复**：
+  - 新增 `src/presets.js`、`src/config.js`、`src/centerPanel.js` 模块拆分
+  - 预设改用 `preset:<id>` 虚拟标识存储（兼容自动修复老版本失效绝对路径），升级扩展后预设壁纸不再丢失
+  - 修复 `overlay` 模式下菜单调透明度误改 `opacity` 的问题，并放开 `overlay` 模式 `0.01` 透明度下限
+  - 修复 `log()` 多参数丢失、启动同步时序冲突、`rotateOnStartup` 未避让主题联动等问题
+  - 新增 `onDidChangeConfiguration` 监听，直接修改 `settings.json` 后自动防抖同步补丁
+  - `src/discover.js` 与错误提示支持 Windows / macOS / Linux 及 Insiders / VSCodium / Cursor
+  - 沙箱测试扩至 29 项（含壁纸中心 HTML/CSP、跨平台发现、预设虚拟路径自愈、动效相位与 `0.01` 透明度验证）
+
 ## 0.5.1 (2026-09-15)
 
 自动换肤不再打扰：

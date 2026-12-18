@@ -6,5 +6,6 @@ assets/**
 promo/**
 PROJECT_BRIEF.md
 .gitignore
+.gitattributes
 *.vsix
 node_modules/**

@@ -1,8 +1,8 @@
 {
   "name": "bg-skin",
-  "displayName": "bg-skin — 自定义编辑器背景",
-  "description": "Pick your own images as the VS Code background (wallpaper under the editor content), with opacity / blur / position control. 选择本地图片作为编辑器背景壁纸，支持透明度、模糊与位置调节，自动处理校验和与卸载还原。",
-  "version": "0.5.1",
+  "displayName": "bg-skin — 壁纸中心 & 自定义编辑器背景",
+  "description": "VS Code Wallpaper Center & custom editor background — live preview studio, anime presets, local gallery, opacity/blur/position control, and CSS-only dynamic effects (sakura / stars / rain) with auto checksum fix & clean uninstall. VS Code 壁纸中心：实时编辑器预览、内置二次元预设、本地图库管理与纯 CSS 动效，自动处理校验和与卸载还原。",
+  "version": "1.0.0",
   "publisher": "bg-skin-dev",
   "license": "MIT",
   "repository": {
@@ -28,6 +28,11 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "bgSkin.openCenter",
+        "title": "打开壁纸中心",
+        "category": "bg-skin"
+      },
       {
         "command": "bgSkin.menu",
         "title": "背景设置菜单",
@@ -89,6 +94,11 @@
         "category": "bg-skin"
       },
       {
+        "command": "bgSkin.effect",
+        "title": "选择背景动效（樱花/星空/细雨）",
+        "category": "bg-skin"
+      },
+      {
         "command": "bgSkin.toggle",
         "title": "开启 / 关闭背景",
         "category": "bg-skin"
@@ -113,7 +123,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "背景图片的绝对路径列表。当前显示第一张，可用「随机切换」轮换。"
+          "description": "背景图片列表（支持本地绝对路径或内置预设标识 preset:<id>）。当前显示第一项，可用「随机切换」轮换。"
         },
         "bgSkin.imageFolder": {
           "type": "string",
@@ -218,6 +228,17 @@
           ],
           "default": "behind",
           "description": "behind：图在编辑器内容下方透出（效果最佳，依赖 VS Code 内部结构）；overlay：低透明度覆盖整窗（不依赖内部结构，升级后若 behind 看不到图请切换到此模式）。"
+        },
+        "bgSkin.effect": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sakura",
+            "stars",
+            "rain"
+          ],
+          "default": "none",
+          "description": "背景动效（纯 CSS，不注入脚本）。sakura：樱花飘落；stars：星空闪烁（零 DOM 粒子）；rain：细雨蒙蒙。"
         }
       }
     }

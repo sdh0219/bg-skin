@@ -12,6 +12,9 @@ const crypto = require('crypto');
 const assert = require('assert');
 
 const patcher = require('../src/patcher');
+const presets = require('../src/presets');
+const discover = require('../src/discover');
+const centerPanel = require('../src/centerPanel');
 
 const SANDBOX = path.join(__dirname, '.sandbox');
 const APP_ROOT = path.join(SANDBOX, 'resources', 'app');
@@ -118,6 +121,9 @@ const IMG_PATH = path.join(SANDBOX, 'img', '壁纸 一号.png').replace(/\\/g, '
 const CFG1 = { imagePath: IMG_PATH, opacity: 0.18, position: 'cover', blur: 0 };
 const CFG2 = { imagePath: IMG_PATH, opacity: 0.3, position: 'cover', blur: 4 };
 const CFG_MISSING = { imagePath: 'D:/不存在的图.png', opacity: 0.18, position: 'cover', blur: 0 };
+const CFG_SAKURA = { ...CFG1, effect: 'sakura' };
+const CFG_STARS = { ...CFG1, effect: 'stars' };
+const CFG_RAIN_O = { ...CFG1, effect: 'rain', mode: 'overlay' };
 
 function run() {
   const pristine = makeSandbox();
@@ -157,7 +163,7 @@ function run() {
       css.includes(`url("file:///${encodeURI(IMG_PATH)}`), `css 应包含图片地址: ${css.match(/url\("([^"]+)"\)/)?.[1]}`);
     assert.ok(!/[^\\]\s/.test((css.match(/url\("([^"]+)"\)/) || ['', ''])[1]), 'URL 中不应有未编码空格');
     assert.ok(css.includes('opacity: 0.180'), 'css 应包含透明度');
-    assert.ok(css.includes('z-index: -1'), '背景层应在内容之下');
+    assert.ok(css.includes('z-index: -2'), '壁纸层应在内容之下（动效层之上）');
 
     const html = read(HTML_PATH).toString();
     assert.ok(html.includes('img-src file:'), 'CSP 应放行 file:');
@@ -384,7 +390,7 @@ function run() {
       'mode 应参与指纹'
     );
     // 默认 behind 模式行为不变
-    assert.ok(patcher.buildCssBlock(CFG1).includes('z-index: -1'), 'behind 应保持在内容之下');
+    assert.ok(patcher.buildCssBlock(CFG1).includes('z-index: -2'), 'behind 壁纸应保持在内容之下');
     // 端到端：overlay 打补丁 + 还原
     const r = patcher.applyPatch(APP_ROOT, cfgO, log);
     assert.strictEqual(r.ok, true);
@@ -474,6 +480,177 @@ function run() {
     const sums = JSON.parse(read(productPath)).checksums;
     assert.deepStrictEqual(sums, pristine.checksums, '应优先用 meta.originalChecksum 写回原厂值');
     console.log('ok 18 - meta 原厂 checksum 优先写回');
+  }
+
+  // ---------- 19. 动效：指纹包含 effect ----------
+  {
+    assert.strictEqual(patcher.fingerprintOf(CFG1), patcher.fingerprintOf({ ...CFG1, effect: 'none' }));
+    assert.notStrictEqual(patcher.fingerprintOf(CFG1), patcher.fingerprintOf(CFG_SAKURA));
+    assert.notStrictEqual(patcher.fingerprintOf(CFG_SAKURA), patcher.fingerprintOf(CFG_STARS));
+    console.log('ok 19 - fingerprintOf 包含 effect');
+  }
+
+  // ---------- 20. 动效：sakura 注入 FX 粒子 HTML + CSS ----------
+  {
+    makeSandbox();
+    const r = patcher.applyPatch(APP_ROOT, CFG_SAKURA, log);
+    assert.strictEqual(r.ok, true, JSON.stringify(r));
+    const html = read(HTML_PATH).toString();
+    assert.ok(html.includes(patcher.FX_START) && html.includes(patcher.FX_END), 'html 应含 FX 标记');
+    assert.ok(html.includes('bg-skin-fx--sakura'), 'html 应含 sakura 粒子容器');
+    assert.strictEqual((html.match(/<i style=/g) || []).length, 18, 'sakura 应有 18 片花瓣');
+    const css = read(CSS_PATH).toString();
+    assert.ok(css.includes('bg-skin-sakura-fall'), 'css 应含樱花下落关键帧');
+    assert.ok(css.includes('bg-skin-fx--sakura i'), 'css 应含花瓣选择器');
+    assert.ok(css.includes('z-index: -1'), 'behind 动效层应在壁纸之上内容之下');
+    assert.ok(css.includes('z-index: -2'), 'behind 壁纸层应在动效之下');
+    console.log('ok 20 - sakura 动效注入（18 粒子 + CSS）');
+  }
+
+  // ---------- 21. 动效：stars 纯 CSS（body::before 零 DOM 粒子） ----------
+  {
+    patcher.restore(APP_ROOT, log);
+    const r = patcher.applyPatch(APP_ROOT, CFG_STARS, log);
+    assert.strictEqual(r.ok, true);
+    const html = read(HTML_PATH).toString();
+    assert.ok(!html.includes(patcher.FX_START), 'stars 不需要 FX HTML 块');
+    assert.ok(!html.includes('<i style='), 'stars 不应有粒子 DOM');
+    const css = read(CSS_PATH).toString();
+    assert.ok(css.includes('body::before'), 'stars 应作用于 body::before 以确保真实渲染');
+    assert.ok(css.includes('content: ""'), 'body::before 必须有 content 属性');
+    assert.ok(css.includes('bg-skin-twinkle'), 'css 应含闪烁关键帧');
+    assert.ok(css.includes('radial-gradient'), 'stars 应用径向渐变星点');
+    console.log('ok 21 - stars 纯 CSS 星空（body::before 零 DOM 粒子）');
+  }
+
+  // ---------- 22. 动效：切换 effect 原地替换；none 时移除 FX ----------
+  {
+    patcher.restore(APP_ROOT, log);
+    patcher.applyPatch(APP_ROOT, CFG_SAKURA, log);
+    // 切到 rain：FX 块应被替换而非叠加
+    const r = patcher.applyPatch(APP_ROOT, { ...CFG1, effect: 'rain' }, log);
+    assert.strictEqual(r.ok, true);
+    let html = read(HTML_PATH).toString();
+    assert.strictEqual(html.split(patcher.FX_START).length - 1, 1, 'FX 块应只有一份');
+    assert.ok(html.includes('bg-skin-fx--rain'), '应替换为 rain');
+    assert.ok(!html.includes('bg-skin-fx--sakura'), '不应残留 sakura');
+    // 切到 none：FX 块应被移除
+    patcher.applyPatch(APP_ROOT, CFG1, log);
+    html = read(HTML_PATH).toString();
+    assert.ok(!html.includes(patcher.FX_START), 'effect=none 时应移除 FX 块');
+    assert.ok(!html.includes('bg-skin-fx'), 'effect=none 时不应残留 fx 类名');
+    const css = read(CSS_PATH).toString();
+    assert.ok(!css.includes('bg-skin-sakura-fall'), 'effect=none 时 css 不应残留动效关键帧');
+    console.log('ok 22 - effect 切换原地替换 / none 时清干净');
+  }
+
+  // ---------- 23. 动效：overlay 模式粒子层置顶 + 还原字节级一致 ----------
+  {
+    makeSandbox();
+    const r = patcher.applyPatch(APP_ROOT, CFG_RAIN_O, log);
+    assert.strictEqual(r.ok, true);
+    const css = read(CSS_PATH).toString();
+    assert.ok(css.includes('z-index: 99999'), 'overlay 动效层应置顶');
+    assert.ok(css.includes('z-index: 99998'), 'overlay 壁纸层应低于动效');
+    const html = read(HTML_PATH).toString();
+    assert.ok(html.includes('bg-skin-fx--rain'), 'overlay rain 也应有粒子');
+    patcher.restore(APP_ROOT, log);
+    assert.strictEqual(read(HTML_PATH).toString(), ORIGINAL_HTML, '还原后 html 应字节级一致（FX 已剥离）');
+    assert.ok(!read(CSS_PATH).toString().includes('bg-skin-fx'), '还原后 css 不应残留动效');
+    console.log('ok 23 - overlay 动效置顶 + 还原干净');
+  }
+
+  // ---------- 24. overlay 模式支持 0.01 透明度下限 ----------
+  {
+    const overlayMinCss = patcher.buildInnerCss({ ...CFG1, mode: 'overlay', opacity: 0.01 });
+    assert.ok(overlayMinCss.includes('opacity: 0.010'), 'overlay 模式应允许 0.01 透明度');
+    const behindClampedCss = patcher.buildInnerCss({ ...CFG1, mode: 'behind', opacity: 0.005 });
+    assert.ok(behindClampedCss.includes('opacity: 0.020'), 'behind 模式应钳制到 0.02');
+    console.log('ok 24 - overlay 0.01 透明度下限校验');
+  }
+
+  // ---------- 25. 动效细节：交错相位 / 细雨斜落短周期 / reduced-motion ----------
+  {
+    makeSandbox();
+    patcher.applyPatch(APP_ROOT, { ...CFG1, effect: 'rain' }, log);
+    const html = read(HTML_PATH).toString();
+    const delays = [...html.matchAll(/--delay:([^;"]+)/g)].map((m) => m[1]);
+    assert.strictEqual(delays.length, 24, 'rain 应有 24 个独立延迟');
+    assert.ok(new Set(delays).size > 10, '粒子应具备交错负相位延迟');
+    const durations = [...html.matchAll(/--d:([0-9.]+)s/g)].map((m) => Number(m[1]));
+    assert.ok(durations.every((d) => d > 0 && d < 3), `rain 周期应小于 3 秒: ${durations[0]}`);
+
+    const css = read(CSS_PATH).toString();
+    assert.ok(css.includes('rotate(10deg)'), 'rain 应包含微斜下落角度');
+    assert.ok(css.includes('prefers-reduced-motion: reduce'), '应包含减弱动画无障碍媒体查询');
+    patcher.restore(APP_ROOT, log);
+    console.log('ok 25 - 动效交错相位、细雨速度与 reduced-motion');
+  }
+
+  // ---------- 26. sakura -> none 切换不留多余空行 ----------
+  {
+    makeSandbox();
+    patcher.applyPatch(APP_ROOT, CFG1, log);
+    const htmlBeforeFx = read(HTML_PATH).toString();
+    patcher.applyPatch(APP_ROOT, CFG_SAKURA, log);
+    patcher.applyPatch(APP_ROOT, CFG1, log);
+    const htmlAfterNone = read(HTML_PATH).toString();
+    assert.strictEqual(htmlAfterNone, htmlBeforeFx, '切回 none 后 html 应不残留空行');
+    patcher.restore(APP_ROOT, log);
+    console.log('ok 26 - sakura -> none 切换无空行残留');
+  }
+
+  // ---------- 27. src/presets.js：虚拟标识、旧版本自愈、时段边界 ----------
+  {
+    const extDir = path.join(__dirname, '..');
+    const token = presets.toPresetToken('sakura');
+    assert.strictEqual(token, 'preset:sakura');
+    const resolved = presets.resolveImageEntry(token, extDir);
+    assert.strictEqual(resolved, path.join(extDir, 'presets', 'images', 'sakura.jpg'));
+    assert.ok(fs.existsSync(resolved), '内置 sakura 壁纸应真实存在');
+
+    const legacyPath = 'C:\\Users\\old\\.vscode\\extensions\\bg-skin-0.5.0\\presets\\images\\starry.jpg';
+    const healed = presets.resolveImageEntry(legacyPath, extDir);
+    assert.strictEqual(healed, path.join(extDir, 'presets', 'images', 'starry.jpg'));
+    assert.ok(presets.isSamePresetEntry('preset:starry', 'starry', extDir));
+    assert.ok(presets.isSamePresetEntry(healed, 'starry', extDir));
+
+    assert.strictEqual(presets.hourBucket(6), 'morning');
+    assert.strictEqual(presets.hourBucket(11), 'day');
+    assert.strictEqual(presets.hourBucket(17), 'evening');
+    assert.strictEqual(presets.hourBucket(21), 'night');
+    assert.strictEqual(presets.hourBucket(3), 'night');
+    console.log('ok 27 - presets 虚拟路径、升级自愈与时段边界');
+  }
+
+  // ---------- 28. src/discover.js：跨平台候选路径 ----------
+  {
+    const win = discover.candidateBasesFor('win32', {
+      LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local',
+      ProgramFiles: 'C:\\Program Files',
+    });
+    assert.ok(win.some((p) => p.includes('Microsoft VS Code')));
+    assert.ok(win.some((p) => p.includes('Cursor')));
+
+    const mac = discover.candidateBasesFor('darwin', {}, '/Users/u');
+    assert.ok(mac.some((p) => p.includes('Visual Studio Code.app')));
+    assert.ok(mac.some((p) => p.includes('VSCodium.app')));
+
+    const linux = discover.candidateBasesFor('linux', {}, '/home/u');
+    assert.ok(linux.includes('/usr/share/code'));
+    assert.ok(linux.includes('/usr/share/codium'));
+    console.log('ok 28 - discover 跨平台与多编辑器扫描路径');
+  }
+
+  // ---------- 29. src/centerPanel.js：壁纸中心 HTML/CSP 冒烟 ----------
+  {
+    const html = centerPanel.renderShellHtml('vscode-webview://unit-test', 'testnonce123');
+    assert.ok(html.includes("default-src 'none'"), 'Webview 必须带严格 CSP');
+    assert.ok(html.includes("script-src 'nonce-testnonce123'"), 'CSP 必须包含 script nonce');
+    assert.ok(html.includes('vscode-webview://unit-test'), 'CSP img-src 应包含 cspSource');
+    assert.ok(!/\sonclick\s*=|\sonchange\s*=/i.test(html), '不得使用内联事件属性');
+    assert.ok(html.includes('.preview-fx--stars') && html.includes('.preview-fx--sakura'), '应包含预览动效样式');
+    console.log('ok 29 - centerPanel 壁纸中心 HTML 与 CSP 校验');
   }
 
   // 清理

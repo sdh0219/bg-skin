@@ -4,7 +4,8 @@
  *
  * 职责：
  *  - 定位注入目标：workbench.desktop.main.css（主），旧版回退 workbench.html 内联 <style>
- *  - 备份 → 注入 CSS 补丁块 → 给 workbench.html 的 CSP img-src 放行 file:
+ *  - 备份 → 注入 CSS 补丁块（壁纸 + 动效）→ 给 workbench.html 的 CSP img-src 放行 file:
+ *  - 动效粒子 HTML 注入 workbench.html（sakura/rain；stars 纯 CSS 无粒子）
  *  - 重写 product.json 的 checksums（实测为 sha256 + base64 去尾部 =，键为相对 out/ 的路径）
  *  - 幂等：同一配置重复打补丁，文件不发生任何变化
  *  - 还原：优先用备份原样恢复；备份丢失时按标记剥离
@@ -18,12 +19,15 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const effects = require('./effects');
 
 const CSS_START = '/* bg-skin-patch-start */';
 const CSS_END = '/* bg-skin-patch-end */';
 const HTML_START = '<!-- bg-skin-patch-start (bg-skin) -->';
 const HTML_END = '<!-- bg-skin-patch-end (bg-skin) -->';
 const CSP_START = '<!-- bg-skin-csp-start -->';
+const FX_START = effects.FX_START;
+const FX_END = effects.FX_END;
 const BACKUP_SUFFIX = '.bg-skin-backup';
 const META_SUFFIX = '.bg-skin.meta.json';
 const TMP_SUFFIX = '.bg-skin.tmp';
@@ -150,6 +154,7 @@ function fingerprintOf(cfg) {
     p: cfg.position,
     b: cfg.blur,
     m: cfg.mode,
+    e: effects.normalizeEffect(cfg.effect || 'none'),
   });
   return crypto.createHash('sha1').update(basis).digest('hex').slice(0, 8);
 }
@@ -182,18 +187,22 @@ function resolveSizePosition(mode) {
 
 function buildInnerCss(cfg) {
   const { size, position } = resolveSizePosition(cfg.position);
-  const opacity = Math.min(1, Math.max(0.02, Number(cfg.opacity) || 0.18));
-  const blur = Math.max(0, Number(cfg.blur) || 0);
   // overlay（覆盖层）：图以低透明度盖在整窗之上，不碰任何内部类名——
   // VS Code 改 DOM 结构时它依然有效，是 behind 模式失效时的保底。
   const overlay = cfg.mode === 'overlay';
+  const minOpacity = overlay ? 0.01 : 0.02;
+  const rawOpacity = Number(cfg.opacity);
+  const fallbackOpacity = overlay ? 0.08 : 0.18;
+  const opacity = Math.min(1, Math.max(minOpacity, Number.isFinite(rawOpacity) ? rawOpacity : fallbackOpacity));
+  const blur = Math.max(0, Number(cfg.blur) || 0);
+  // behind：壁纸 -2，动效 -1（若有），内容之上；overlay：壁纸 99998，动效 99999。
   const base = [
     'body::after {',
     '  content: "";',
     '  position: fixed;',
     '  top: 0; right: 0; bottom: 0; left: 0;',
     '  pointer-events: none;',
-    `  z-index: ${overlay ? '99998' : '-1'};`,
+    `  z-index: ${overlay ? '99998' : '-2'};`,
     `  background-image: url("${pathToFileUrl(cfg.imagePath)}");`,
     '  background-repeat: no-repeat;',
     `  background-position: ${position};`,
@@ -202,13 +211,17 @@ function buildInnerCss(cfg) {
     `  filter: blur(${blur}px);`,
     '}',
   ];
-  if (overlay) return base.join('\n');
-  return [
+  const fx = effects.buildEffectCss(cfg.effect, overlay);
+  if (overlay) {
+    return fx ? `${base.join('\n')}\n${fx}` : base.join('\n');
+  }
+  const css = [
     'html, body { background-color: transparent !important; background-image: none !important; }',
     ...base,
     '.monaco-workbench { background-color: transparent !important; }',
     `${TRANSPARENT_SELECTORS.join(',\n')} { background-color: transparent !important; }`,
   ].join('\n');
+  return fx ? `${css}\n${fx}` : css;
 }
 
 function buildCssBlock(cfg) {
@@ -271,7 +284,8 @@ function isPatched(content) {
   return (
     content.includes(CSS_START) ||
     content.includes(HTML_START) ||
-    content.includes(CSP_START)
+    content.includes(CSP_START) ||
+    content.includes(FX_START)
   );
 }
 
@@ -294,10 +308,23 @@ function spliceHtmlBlock(html, block) {
   return `${html}\n${block}\n`;
 }
 
+/** 把 FX 粒子 HTML 写入 workbench.html；block 为空则移除既有 FX 块（不留多余空行）。 */
+function spliceFxBlock(html, block) {
+  const re = new RegExp(`${escapeRe(FX_START)}[\\s\\S]*?${escapeRe(FX_END)}`);
+  if (!block) {
+    const cleanRe = new RegExp(`${escapeRe(FX_START)}[\\s\\S]*?${escapeRe(FX_END)}\\r?\\n?`);
+    return cleanRe.test(html) ? html.replace(cleanRe, '') : html;
+  }
+  if (re.test(html)) return html.replace(re, () => block);
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${block}\n</body>`);
+  return `${html}\n${block}\n`;
+}
+
 function stripBlocks(content) {
   const re = new RegExp(
     `\\s*${escapeRe(CSS_START)}[\\s\\S]*?${escapeRe(CSS_END)}\\s*` +
-    `|\\s*${escapeRe(HTML_START)}[\\s\\S]*?${escapeRe(HTML_END)}\\s*`,
+    `|\\s*${escapeRe(HTML_START)}[\\s\\S]*?${escapeRe(HTML_END)}\\s*` +
+    `|\\s*${escapeRe(FX_START)}[\\s\\S]*?${escapeRe(FX_END)}\\s*`,
     'g'
   );
   return content.replace(re, '\n');
@@ -619,19 +646,33 @@ function applyPatch(appRoot, cfg, log) {
   if (styleResult.refreshed) anyRefreshed = true;
   touched.push(styleFile);
 
-  // 2) CSP：给 workbench.html 的 img-src 放行 file:（带独立标记）
+  // 2) CSP + FX 粒子：都写在 workbench.html
   if (targets.html) {
     const html = fs.readFileSync(targets.html, 'utf8');
     if (!isPatched(html)) {
       if (ensureBackup(targets.html, version, log, appRoot).refreshed) anyRefreshed = true;
     }
-    const res = patchCspContent(html);
+    let nextHtml = html;
+    const res = patchCspContent(nextHtml);
     if (res.changed) {
-      atomicWrite(targets.html, res.content);
-      changed.push(targets.html);
+      nextHtml = res.content;
       log(`已放行 file: 协议 (CSP img-src): ${targets.html}`);
     }
     if (!res.ok) warnings.push(res.reason);
+
+    // FX 粒子 HTML（effect=none 时移除既有块）
+    const fxBlock = effects.buildFxBlock(cfg.effect);
+    const afterFx = spliceFxBlock(nextHtml, fxBlock);
+    if (afterFx !== nextHtml) {
+      nextHtml = afterFx;
+      if (fxBlock) log(`已写入动效粒子: ${targets.html}`);
+      else log(`已移除动效粒子: ${targets.html}`);
+    }
+
+    if (nextHtml !== html) {
+      atomicWrite(targets.html, nextHtml);
+      changed.push(targets.html);
+    }
     if (!touched.includes(targets.html)) touched.push(targets.html);
   } else {
     warnings.push('未找到 workbench.html，未能放宽 CSP；若背景图不显示多半是这个原因');
@@ -747,6 +788,8 @@ module.exports = {
   HTML_START,
   HTML_END,
   CSP_START,
+  FX_START,
+  FX_END,
   BACKUP_SUFFIX,
   META_SUFFIX,
   // 主流程
@@ -770,4 +813,5 @@ module.exports = {
   atomicWrite,
   ensureProductBackup,
   restoreChecksumsFromMeta,
+  spliceFxBlock,
 };

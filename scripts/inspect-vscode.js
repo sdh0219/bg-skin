@@ -16,30 +16,34 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { discoverAppRoots } = require('../src/discover');
 
 function sha1(buf, enc) {
   return crypto.createHash('sha1').update(buf).digest(enc);
 }
 
 function findInstalls() {
-  // 命令行参数优先（inspect-vscode.js "D:\soft\VsCode"）
-  const fromArgs = process.argv.slice(2);
-  const candidates = [...fromArgs];
-  if (process.env.LOCALAPPDATA) {
-    candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code'));
-  }
-  candidates.push(
-    'C:\\Program Files\\Microsoft VS Code',
-    'C:\\Program Files (x86)\\Microsoft VS Code',
-    'D:\\soft\\VsCode'
-  );
-  return candidates.filter((p) => fs.existsSync(path.join(p, 'resources', 'app', 'package.json')));
+  // 命令行参数优先（inspect-vscode.js "D:\path\to\VSCode" 或直接传 appRoot）
+  const fromArgs = process.argv.slice(2).map((p) => {
+    const direct = path.join(p, 'resources', 'app');
+    if (fs.existsSync(path.join(direct, 'package.json'))) return direct;
+    const mac = path.join(p, 'Resources', 'app');
+    if (fs.existsSync(path.join(mac, 'package.json'))) return mac;
+    return p;
+  });
+  const candidates = [...fromArgs, ...discoverAppRoots()];
+  const seen = new Set();
+  return candidates.filter((appRoot) => {
+    const key = path.resolve(appRoot).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return fs.existsSync(path.join(appRoot, 'package.json'));
+  });
 }
 
-function inspectInstall(dir) {
-  const appRoot = path.join(dir, 'resources', 'app');
+function inspectInstall(appRoot) {
   console.log('='.repeat(70));
-  console.log('install dir :', dir);
+  console.log('appRoot     :', appRoot);
   const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
   console.log('version     :', pkg.version);
 
@@ -118,7 +122,7 @@ function inspectInstall(dir) {
 function main() {
   const installs = findInstalls();
   if (installs.length === 0) {
-    console.log('未找到 VS Code 安装（检查过 LOCALAPPDATA 与 Program Files）');
+    console.log('未找到 VS Code 安装（可通过参数传入安装目录或 appRoot）');
     process.exit(1);
   }
   installs.forEach(inspectInstall);
