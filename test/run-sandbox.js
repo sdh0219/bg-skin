@@ -15,6 +15,7 @@ const patcher = require('../src/patcher');
 const presets = require('../src/presets');
 const discover = require('../src/discover');
 const centerPanel = require('../src/centerPanel');
+const pet = require('../src/pet');
 
 const SANDBOX = path.join(__dirname, '.sandbox');
 const APP_ROOT = path.join(SANDBOX, 'resources', 'app');
@@ -651,6 +652,52 @@ function run() {
     assert.ok(!/\sonclick\s*=|\sonchange\s*=/i.test(html), '不得使用内联事件属性');
     assert.ok(html.includes('.preview-fx--stars') && html.includes('.preview-fx--sakura'), '应包含预览动效样式');
     console.log('ok 29 - centerPanel 壁纸中心 HTML 与 CSP 校验');
+  }
+
+  // ---------- 30. 桌宠：像素图、小蓝鲸 SVG、全情绪、安全性 ----------
+  {
+    for (const [shape, rows] of Object.entries(pet.SPRITES)) {
+      assert.ok(rows.every((r) => r.length === 16), `${shape} 像素行必须全部 16 列`);
+    }
+    assert.strictEqual(pet.normalizePetType('nope'), 'blueWhale', '默认形象应是小蓝鲸');
+    for (const typeId of Object.keys(pet.PET_TYPES)) {
+      for (const mood of pet.MOODS) {
+        const svg = pet.buildPetSvg(typeId, mood);
+        assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), `${typeId}/${mood} 应为完整 svg`);
+        assert.ok(!/<script|onload=|onclick=|href=/i.test(svg), `${typeId}/${mood} 不得含脚本或外链`);
+        assert.ok(svg.includes(`mood-${mood}`), '应带情绪 class');
+      }
+    }
+    const happy = pet.buildPetSvg('blueWhale', 'happy');
+    const sleep = pet.buildPetSvg('blueWhale', 'sleep');
+    assert.notStrictEqual(happy, sleep, '不同情绪应产生不同图像');
+    assert.ok(happy.includes('class="spout"') && happy.includes('whale-tail'), '小蓝鲸应有喷水与摆尾结构');
+    console.log('ok 30 - 桌宠 SVG（小蓝鲸 + 像素猫狗，全情绪，无脚本）');
+  }
+
+  // ---------- 31. 桌宠：台词、深夜提醒、注入 rng 可复现 ----------
+  {
+    assert.strictEqual(pet.pickLine('saved', 'blueWhale', () => 0), pet.LINES.saved[0].replace(/\{s\}/g, '噗'));
+    assert.ok(!/\{s\}/.test(pet.pickLine('pet', 'shiba', () => 0.99)), '台词占位符必须被替换');
+    assert.ok(pet.pickLine('error', 'grayCat', () => 0.5).length > 0);
+    assert.strictEqual(pet.pickLine('no-such-kind', 'shiba'), '');
+    assert.ok(pet.nightLine(2).includes('2'), '凌晨应带小时数提醒');
+    assert.ok(pet.nightLine(23), '23 点应预警');
+    assert.strictEqual(pet.nightLine(14), null, '白天不提醒');
+    console.log('ok 31 - 桌宠台词 / 深夜提醒');
+  }
+
+  // ---------- 32. 桌宠页面：CSP / nonce / 无内联事件 ----------
+  {
+    const html = pet.renderPetHtml('vscode-webview://x', 'nonce-abc');
+    assert.ok(html.includes("default-src 'none'") && html.includes("script-src 'nonce-nonce-abc'"));
+    assert.ok(!/\sonclick\s*=|\sonchange\s*=/i.test(html), '不得使用内联事件');
+    assert.ok(html.includes('prefers-reduced-motion'), '应支持减弱动画');
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    assert.ok(pkg.contributes.views.explorer.some((v) => v.id === 'bgSkin.pet'), 'package.json 应声明桌宠视图');
+    assert.ok(pkg.contributes.configuration.properties['bgSkin.pet.type'].enum.includes('blueWhale'));
+    assert.ok(!('bgSkin.pet.enabled' in (pkg.contributes.configuration.properties['bgSkin.timePresets'].properties)), 'timePresets 不应混入桌宠配置');
+    console.log('ok 32 - 桌宠页面 CSP 与 package.json 声明');
   }
 
   // 清理

@@ -9,11 +9,21 @@ const effects = require('./src/effects');
 const presets = require('./src/presets');
 const config = require('./src/config');
 const centerPanel = require('./src/centerPanel');
+const pet = require('./src/pet');
+const petView = require('./src/petView');
+
+// 壁纸相关设置键：只改桌宠设置时不应触发打补丁
+const WALLPAPER_KEYS = [
+  'enabled', 'images', 'imageFolder', 'rotateOnStartup', 'opacity', 'overlayOpacity',
+  'autoPresetByTheme', 'lightPreset', 'darkPreset', 'autoPresetByTime', 'timePresets',
+  'blur', 'position', 'mode', 'effect',
+].map((k) => `bgSkin.${k}`);
 
 let outputChannel = null;
 let extensionId = null;
 let extensionPath = null;
 let extensionSubscriptions = null;
+let petController = null;
 
 function log(...args) {
   if (!outputChannel) return;
@@ -227,6 +237,20 @@ async function cmdOpenCenter() {
       cmdRestore,
     },
   });
+}
+
+async function cmdPetChoose() {
+  const current = petView.getPetConfig().type;
+  const items = Object.values(pet.PET_TYPES).map((t) => ({
+    label: t.name,
+    description: t.id === current ? '（当前）' : '',
+    value: t.id,
+  }));
+  const pick = await vscode.window.showQuickPick(items, { title: 'bg-skin：选择桌宠形象' });
+  if (!pick) return;
+  await vscode.workspace
+    .getConfiguration('bgSkin.pet')
+    .update('type', pick.value, vscode.ConfigurationTarget.Global);
 }
 
 async function cmdApplyPreset() {
@@ -510,6 +534,8 @@ async function cmdRestore() {
 function cmdMenu() {
   const items = [
     { label: '$(window) 打开壁纸中心（实时预览 / 图库 / 预设）', cmd: 'bgSkin.openCenter' },
+    { label: '$(heart) 显示桌宠（小蓝鲸）', cmd: 'bgSkin.petShow' },
+    { label: '$(clock) 桌宠：开始 / 结束番茄钟', cmd: 'bgSkin.petPomodoro' },
     { label: '$(sparkle) 预设皮肤（二次元）', cmd: 'bgSkin.applyPreset' },
     { label: '$(dice) 随机换一套预设', cmd: 'bgSkin.randomPreset' },
     { label: '$(color-mode) 按亮/暗主题自动换肤', cmd: 'bgSkin.toggleThemePreset' },
@@ -545,6 +571,9 @@ async function activate(context) {
 
   const registrations = [
     ['bgSkin.openCenter', cmdOpenCenter],
+    ['bgSkin.petShow', () => vscode.commands.executeCommand('bgSkin.pet.focus')],
+    ['bgSkin.petPomodoro', () => petController && petController.togglePomodoro()],
+    ['bgSkin.petChoose', cmdPetChoose],
     ['bgSkin.menu', cmdMenu],
     ['bgSkin.applyPreset', cmdApplyPreset],
     ['bgSkin.randomPreset', cmdRandomPreset],
@@ -563,6 +592,12 @@ async function activate(context) {
   ];
   for (const [cmd, fn] of registrations) {
     context.subscriptions.push(vscode.commands.registerCommand(cmd, fn));
+  }
+
+  try {
+    petController = petView.activatePet(context, log);
+  } catch (err) {
+    log(`桌宠初始化失败: ${err && err.stack}`);
   }
 
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
@@ -585,7 +620,8 @@ async function activate(context) {
   let cfgDebounce = null;
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (!e.affectsConfiguration('bgSkin') || config.shouldIgnoreConfigChange()) return;
+      if (config.shouldIgnoreConfigChange()) return;
+      if (!WALLPAPER_KEYS.some((k) => e.affectsConfiguration(k))) return;
       clearTimeout(cfgDebounce);
       cfgDebounce = setTimeout(() => {
         log('检测到设置变更，同步补丁');

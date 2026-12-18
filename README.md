@@ -34,6 +34,9 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 | 命令 | 说明 |
 | --- | --- |
 | `bg-skin: 打开壁纸中心` | 打开 Webview 可视化壁纸中心（实时预览 / 预设馆 / 本地图库 / 智能换肤） |
+| `bg-skin: 显示桌宠` | 在资源管理器侧边栏展开桌宠「小蓝鲸」：保存开心、报错担心、久不动睡着、深夜提醒休息 |
+| `bg-skin: 桌宠：开始 / 结束番茄钟` | 25 分钟专注 + 5 分钟休息，宠物陪你倒计时 |
+| `bg-skin: 桌宠：切换形象` | 小蓝鲸 / 橘猫 / 灰猫 / 柴犬 |
 | `bg-skin: 预设皮肤（二次元）` | 内置 6 套动漫壁纸 + 推荐动效/参数，一键套用 |
 | `bg-skin: 随机换一套预设` | 从内置预设里随机换 |
 | `bg-skin: 按亮/暗主题自动换肤` | 亮色→樱花，暗色→星空（可在设置里改） |
@@ -71,7 +74,11 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
   "bgSkin.blur": 0,
   "bgSkin.position": "cover",
   "bgSkin.mode": "behind",
-  "bgSkin.effect": "none"                   // none | sakura | stars | rain（纯 CSS 动效）
+  "bgSkin.effect": "none",                  // none | sakura | stars | rain（纯 CSS 动效）
+  "bgSkin.pet.enabled": true,               // 侧边栏桌宠开关
+  "bgSkin.pet.type": "blueWhale",           // blueWhale | orangeCat | grayCat | shiba
+  "bgSkin.pet.name": "小蓝",
+  "bgSkin.pet.reminders": true              // 深夜/喝水等主动提醒
 }
 ```
 

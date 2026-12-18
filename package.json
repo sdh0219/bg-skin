@@ -2,7 +2,7 @@
   "name": "bg-skin",
   "displayName": "bg-skin — 壁纸中心 & 自定义编辑器背景",
   "description": "VS Code Wallpaper Center & custom editor background — live preview studio, anime presets, local gallery, opacity/blur/position control, and CSS-only dynamic effects (sakura / stars / rain) with auto checksum fix & clean uninstall. VS Code 壁纸中心：实时编辑器预览、内置二次元预设、本地图库管理与纯 CSS 动效，自动处理校验和与卸载还原。",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "bg-skin-dev",
   "license": "MIT",
   "repository": {
@@ -27,7 +27,32 @@
   ],
   "main": "./extension.js",
   "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "bgSkin.pet",
+          "name": "桌宠 · 小蓝鲸",
+          "when": "config.bgSkin.pet.enabled"
+        }
+      ]
+    },
     "commands": [
+      {
+        "command": "bgSkin.petShow",
+        "title": "显示桌宠",
+        "category": "bg-skin"
+      },
+      {
+        "command": "bgSkin.petPomodoro",
+        "title": "桌宠：开始 / 结束番茄钟",
+        "category": "bg-skin"
+      },
+      {
+        "command": "bgSkin.petChoose",
+        "title": "桌宠：切换形象",
+        "category": "bg-skin"
+      },
       {
         "command": "bgSkin.openCenter",
         "title": "打开壁纸中心",
@@ -112,6 +137,28 @@
     "configuration": {
       "title": "bg-skin",
       "properties": {
+        "bgSkin.pet.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否在资源管理器侧边栏显示桌宠。"
+        },
+        "bgSkin.pet.type": {
+          "type": "string",
+          "enum": ["blueWhale", "orangeCat", "grayCat", "shiba"],
+          "enumDescriptions": ["小蓝鲸（默认）", "橘猫", "灰猫", "柴犬"],
+          "default": "blueWhale",
+          "description": "桌宠形象。"
+        },
+        "bgSkin.pet.name": {
+          "type": "string",
+          "default": "小蓝",
+          "description": "桌宠的名字（最多 12 个字）。"
+        },
+        "bgSkin.pet.reminders": {
+          "type": "boolean",
+          "default": true,
+          "description": "桌宠是否主动提醒（深夜早点休息、喝水拉伸等闲聊）。关掉后只对你的操作做反应。"
+        },
         "bgSkin.enabled": {
           "type": "boolean",
           "default": true,
