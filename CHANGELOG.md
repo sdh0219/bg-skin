@@ -10,6 +10,7 @@
 - 番茄钟（25 专注 + 5 休息）与今日保存次数/专注分钟统计；点击宠物互动
 - 新增命令：`bgSkin.petShow` / `bgSkin.petPomodoro` / `bgSkin.petChoose`；设置：`bgSkin.pet.enabled / type / name / reminders`
 - 只修改桌宠设置时不再触发壁纸补丁同步；沙箱测试扩至 32 项
+- 细节修复：壁纸中心 Webview 消息处理串行排队（防连点配置竞态）、顶部增加「🐳 桌宠」快捷按钮；桌宠保存空文本不再误清已有气泡、初始化时读取工作区存量报错避免误报、视图销毁时释放监听器、窄侧栏防横向滚动并补齐按钮 fallback 色与「切换形象」按钮；快捷菜单补齐 `bgSkin.petChoose`
 
 ## 1.0.0 (2026-12-18)
 

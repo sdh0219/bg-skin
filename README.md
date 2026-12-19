@@ -1,8 +1,8 @@
-# bg-skin — VS Code 壁纸中心 & 自定义编辑器背景
+# bg-skin — VS Code 壁纸中心 & 小蓝鲸桌宠
 
-把 VS Code 打造成拥有**可视化壁纸中心**的个性工作台：提供实时编辑器预览舞台、内置二次元预设馆、本地图库缩略图网格、透明度 / 模糊 / 位置微调与纯 CSS 动效（樱花/星空/细雨），并自动处理校验和与卸载还原。对标 `shalldie.background` 与 `AShujiao.background-cover`。
+把 VS Code 打造成拥有**可视化壁纸中心**和**原创小蓝鲸桌宠**的个性工作台：提供实时编辑器预览舞台、内置预设馆、本地图库缩略图网格、纯 CSS 动效（樱花/星空/细雨）、侧边栏情绪互动桌宠与番茄钟（25 + 5），并自动处理校验和与卸载还原。对标 `shalldie.background` 与 `AShujiao.background-cover`。
 
-> **English** | Turn VS Code into a Wallpaper Center: live editor preview studio, built-in anime presets, local image gallery grid, opacity / blur / position controls, and CSS-only dynamic effects (sakura / stars / rain). The extension patches VS Code's workbench files safely with auto checksum fixing, upgrade re-patching, and clean uninstall restoration.
+> **English** | Turn VS Code into a Wallpaper Center with a coding companion pet: live editor preview studio, built-in presets, local image gallery grid, CSS-only dynamic effects (sakura / stars / rain), and an original blue whale sidebar pet with pomodoro timer. Auto checksum fixing, upgrade re-patching, and clean uninstall restoration included.
 
 ## 📥 安装
 
@@ -14,7 +14,7 @@
 | 代际 | 版本 / 分支 | 定位与核心特点 |
 | --- | --- | --- |
 | **第一代（经典轻量版）** | `v0.2.0` / `v0.5.1`（`release/v0.x`） | 轻量命令菜单路线：`v0.2.0`（23 KB 纯净无内置图）；`v0.5.1` 含 6 套内置预设、图库轮换与主题/时段静默换肤 |
-| **第二代（壁纸中心版）** | `v1.0.0+`（`main`） | 升级为「可视化壁纸中心」：仿真编辑器实时预览舞台 + 预设馆 + 本地图库网格 + 纯 CSS 动态皮肤 + 全平台与稳定性全面加固 |
+| **第二代（壁纸中心版）** | `v1.0.0+`（`main`） | 升级为「可视化壁纸中心」+ 原创小蓝鲸桌宠（`v1.1.0` 起内置侧边栏桌宠与 25+5 番茄钟）：仿真编辑器实时预览舞台 + 预设馆 + 本地图库网格 + 纯 CSS 动态皮肤 + 全平台与稳定性全面加固 |
 
 ## 工作原理与安全设计
 
@@ -113,8 +113,8 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 
 ```
 npm i -g @vscode/vsce
-vsce package          # 生成 bg-skin-1.0.0.vsix
-code --install-extension bg-skin-1.0.0.vsix
+vsce package          # 生成 bg-skin-1.1.0.vsix
+code --install-extension bg-skin-1.1.0.vsix
 ```
 
 调试：F5 启动 Extension Development Host（宿主与正式版共用同一份核心文件，补丁行为完全一致）。
@@ -142,6 +142,7 @@ node scripts/apply-dev.js status|apply|restore   # CLI 直接操作（开发与�
 - [x] 预设"皮肤"（二次元壁纸 + 参数一键应用）
 - [x] 动态皮肤（纯 CSS 动效：樱花飘落 / 星空闪烁 / 细雨蒙蒙）
 - [x] 可视化壁纸中心（Webview 实时编辑器预览 + 预设馆 + 本地图库网格 + 智能换肤面板）
+- [x] 原创小蓝鲸桌宠（侧边栏情绪互动 + 番茄钟 25+5 + 今日统计 + 像素猫狗备选造型）
 - [ ] 状态栏右键菜单
 - [ ] 中英双语 README + 市场截图
 

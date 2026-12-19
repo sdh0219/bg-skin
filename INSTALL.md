@@ -11,7 +11,7 @@
 
 | # | 项目 | 是否必需 | 从哪里获得 | 用途 |
 | --- | --- | --- | --- | --- |
-| 1 | **`bg-skin-<version>.vsix`**（推荐下载最新版 `bg-skin-1.0.0.vsix`） | ✅ 必需 | 本仓库 [Releases 页面](https://github.com/sdh0219/bg-skin/releases) → 最新版本 → 展开 **Assets** → 点击下载 | 插件安装包（本体） |
+| 1 | **`bg-skin-<version>.vsix`**（推荐下载最新版 `bg-skin-1.1.0.vsix`） | ✅ 必需 | 本仓库 [Releases 页面](https://github.com/sdh0219/bg-skin/releases) → 最新版本 → 展开 **Assets** → 点击下载 | 插件安装包（本体） |
 | 2 | **VS Code 桌面版 1.85 或更新** | ✅ 必需（你应该已经有了） | [code.visualstudio.com](https://code.visualstudio.com/) | 插件的运行环境 |
 | 3 | **一张或多张背景图片（可选）** | ⭐ 可选 | 插件已内置 6 套二次元预设，也可使用你自己的图库 | 支持 png / jpg / jpeg / webp / gif / bmp / avif |
 
@@ -31,7 +31,7 @@
 2. 点击左侧边栏的**扩展图标**（四个方块的图标，快捷键 `Ctrl+Shift+X`）；
 3. 点击扩展面板**右上角的 `···`**（更多操作）；
 4. 在弹出菜单里点 **"从 VSIX 安装...(Install from VSIX...)"**；
-5. 在文件选择框里找到你下载的 `.vsix` 安装包（如 `bg-skin-1.0.0.vsix`），点"安装"；
+5. 在文件选择框里找到你下载的 `.vsix` 安装包（如 `bg-skin-1.1.0.vsix`），点"安装"；
 6. 右下角提示安装成功后，如果它提示重新加载，点"重新加载"。
 
 ### 方法 B：拖拽安装
@@ -46,7 +46,7 @@
 2. 执行（把路径换成你的实际下载位置和版本号）：
 
 ```
-code --install-extension "C:\Users\你的用户名\Downloads\bg-skin-1.0.0.vsix"
+code --install-extension "C:\Users\你的用户名\Downloads\bg-skin-1.1.0.vsix"
 ```
 
 3. 看到 `Successfully installed` 即成功，打开（或重启）VS Code。
@@ -67,6 +67,12 @@ code --install-extension "C:\Users\你的用户名\Downloads\bg-skin-1.0.0.vsix"
 3. 微调透明度、模糊度与纯 CSS 动效（樱花 / 星空 / 细雨）后，点击 **「应用并重载」**，窗口重载后壁纸即刻生效。
 
 > ⚠️ 重要习惯：**每次修改 bg-skin 的设置后，都需要重载窗口才能生效**（插件会弹一键重载的按钮）。这是此类背景插件的通用机制，不是故障。
+
+### 附加玩法：小蓝鲸桌宠与番茄钟
+
+1. 安装后打开左侧**资源管理器侧边栏**，即可看到「**桌宠 · 小蓝鲸**」（也可点壁纸中心顶部的 **🐳 桌宠** 按钮或执行 `bg-skin: 显示桌宠`）；
+2. 桌宠使用 VS Code 官方侧边栏视图 API，**不修改核心文件、即时生效无需重载**；
+3. 保存文件开心跳跃、报错出现担心冒汗、报错清零喷水庆祝、5 分钟无操作睡着、23 点后提醒休息，支持 **25 + 5 番茄钟**、点击摸头互动与一键切换形象（小蓝鲸 / 橘猫 / 灰猫 / 柴犬）。
 
 ---
 

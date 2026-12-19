@@ -272,7 +272,8 @@ function renderPetHtml(cspSource, nonce) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${escapeHtml(cspSource)} data:; style-src 'unsafe-inline'; script-src 'nonce-${escapeHtml(nonce)}';" />
 <style>
-  body { margin: 0; padding: 10px 12px 14px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: 12px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 10px 12px 14px; overflow-x: hidden; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: 12px; }
   .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .bubble { min-height: 18px; max-width: 100%; padding: 5px 10px; border-radius: 10px; text-align: center; line-height: 1.45;
     background: var(--vscode-editorWidget-background, rgba(128,128,128,.18)); border: 1px solid var(--vscode-panel-border, rgba(128,128,128,.3));
@@ -309,7 +310,7 @@ function renderPetHtml(cspSource, nonce) {
   .pomo-fill.rest { background: #2ea043; }
   button { width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; font: inherit;
     background: var(--vscode-button-secondaryBackground, rgba(128,128,128,.2)); color: var(--vscode-button-secondaryForeground, inherit); }
-  button.primary { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+  button.primary { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #ffffff); }
   button:hover { border-color: var(--vscode-focusBorder); }
 </style>
 </head>
@@ -326,6 +327,7 @@ function renderPetHtml(cspSource, nonce) {
       <div class="sub" id="pomoText">番茄钟未开始</div>
       <div class="pomo-bar"><div id="pomoFill" class="pomo-fill"></div></div>
       <button id="btnPomo" class="primary" type="button">开始番茄钟（25 + 5）</button>
+      <button id="btnSwitch" type="button" style="margin-top:6px;">切换形象</button>
     </div>
   </div>
 <script nonce="${escapeHtml(nonce)}">
@@ -378,6 +380,7 @@ function renderPetHtml(cspSource, nonce) {
   });
   $('pet').addEventListener('click', function () { vscode.postMessage({ type: 'pet' }); });
   $('btnPomo').addEventListener('click', function () { vscode.postMessage({ type: 'pomodoro' }); });
+  $('btnSwitch').addEventListener('click', function () { vscode.postMessage({ type: 'choosePet' }); });
   setInterval(tick, 1000);
   vscode.postMessage({ type: 'ready' });
 })();

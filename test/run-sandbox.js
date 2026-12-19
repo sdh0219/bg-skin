@@ -693,6 +693,10 @@ function run() {
     assert.ok(html.includes("default-src 'none'") && html.includes("script-src 'nonce-nonce-abc'"));
     assert.ok(!/\sonclick\s*=|\sonchange\s*=/i.test(html), '不得使用内联事件');
     assert.ok(html.includes('prefers-reduced-motion'), '应支持减弱动画');
+    assert.ok(html.includes('overflow-x: hidden'), '窄侧栏应防止横向滚动条');
+    assert.ok(html.includes('box-sizing: border-box'), '应声明 border-box');
+    assert.ok(html.includes('#0e639c'), '主按钮应有 fallback 色');
+    assert.ok(html.includes('id="btnSwitch"'), '应提供切换形象按钮');
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     assert.ok(pkg.contributes.views.explorer.some((v) => v.id === 'bgSkin.pet'), 'package.json 应声明桌宠视图');
     assert.ok(pkg.contributes.configuration.properties['bgSkin.pet.type'].enum.includes('blueWhale'));

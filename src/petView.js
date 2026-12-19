@@ -44,7 +44,20 @@ function activatePet(context, log) {
   let bubbleTimer = null;
   let pomoTimer = null;
   let pomo = null;
-  let errorCount = 0;
+  // ---------------------------------------------------------- 报错联动
+  function countErrors() {
+    try {
+      let n = 0;
+      for (const [, diags] of vscode.languages.getDiagnostics()) {
+        for (const d of diags) if (d.severity === vscode.DiagnosticSeverity.Error) n++;
+      }
+      return n;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  let errorCount = countErrors();
   let lastErrAt = 0;
   let lastActivity = Date.now();
   let lastChatAt = Date.now();
@@ -81,23 +94,23 @@ function activatePet(context, log) {
     return sleeping ? 'sleep' : 'idle';
   }
 
-  /** 设置情绪与气泡；ttl 后情绪回落、气泡单独 9 秒后消失。 */
+  /** 设置情绪与气泡；仅传入非空 text 时覆盖气泡，避免保存等高频事件误清当前提示。 */
   function react(nextMood, text, ttl) {
     clearTimeout(moodTimer);
-    clearTimeout(bubbleTimer);
     mood = nextMood;
-    bubble = text || '';
-    push();
-    moodTimer = setTimeout(() => {
-      mood = baseMood();
-      push();
-    }, ttl || 2500);
-    if (bubble) {
+    if (text) {
+      clearTimeout(bubbleTimer);
+      bubble = text;
       bubbleTimer = setTimeout(() => {
         bubble = '';
         push();
       }, 9000);
     }
+    push();
+    moodTimer = setTimeout(() => {
+      mood = baseMood();
+      push();
+    }, ttl || 2500);
   }
 
   function line(kind) {
@@ -154,15 +167,6 @@ function activatePet(context, log) {
     react('happy', line('focusStart'), 3000);
   }
 
-  // ---------------------------------------------------------- 报错联动
-  function countErrors() {
-    let n = 0;
-    for (const [, diags] of vscode.languages.getDiagnostics()) {
-      for (const d of diags) if (d.severity === vscode.DiagnosticSeverity.Error) n++;
-    }
-    return n;
-  }
-
   function evaluateDiagnostics() {
     const n = countErrors();
     const prev = errorCount;
@@ -182,19 +186,27 @@ function activatePet(context, log) {
       webviewView.webview.options = { enableScripts: true };
       const nonce = crypto.randomBytes(16).toString('hex');
       webviewView.webview.html = pet.renderPetHtml(webviewView.webview.cspSource, nonce);
-      webviewView.webview.onDidReceiveMessage((msg) => {
-        if (!msg) return;
-        if (msg.type === 'ready') push();
-        else if (msg.type === 'pet') {
-          wake();
-          react('happy', line('pet'), 2500);
-        } else if (msg.type === 'pomodoro') togglePomodoro();
-      });
+      const viewDisposables = [];
+      viewDisposables.push(
+        webviewView.webview.onDidReceiveMessage((msg) => {
+          if (!msg) return;
+          if (msg.type === 'ready') push();
+          else if (msg.type === 'pet') {
+            wake();
+            react('happy', line('pet'), 2500);
+          } else if (msg.type === 'pomodoro') togglePomodoro();
+          else if (msg.type === 'choosePet') vscode.commands.executeCommand('bgSkin.petChoose');
+        }),
+        webviewView.onDidChangeVisibility(() => {
+          if (webviewView.visible) push();
+        })
+      );
       webviewView.onDidDispose(() => {
+        while (viewDisposables.length) {
+          const d = viewDisposables.pop();
+          if (d && typeof d.dispose === 'function') d.dispose();
+        }
         view = null;
-      });
-      webviewView.onDidChangeVisibility(() => {
-        if (webviewView.visible) push();
       });
     },
   };

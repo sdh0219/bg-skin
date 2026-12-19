@@ -26,6 +26,7 @@ const MAX_GALLERY_BATCH = 60;
 let activePanel = null;
 let activeDeps = null;
 let bootSignature = null;
+let messageQueue = Promise.resolve();
 
 function stateSignature(appRoot) {
   const s = patcher.readState(appRoot);
@@ -622,6 +623,7 @@ function renderShellHtml(cspSource, nonce) {
     </div>
     <div class="top-actions">
       <button id="btnReloadTop" class="warn-btn hidden" type="button">🔄 重载窗口生效</button>
+      <button id="btnOpenPet" type="button">🐳 桌宠</button>
       <button id="btnToggleEnabled" type="button">开启 / 关闭</button>
       <button id="btnRestore" class="danger-outline" type="button">恢复原状</button>
     </div>
@@ -1121,6 +1123,7 @@ function renderShellHtml(cspSource, nonce) {
       }
 
       function bindEvents() {
+        $('btnOpenPet').addEventListener('click', () => vscode.postMessage({ type: 'showPet' }));
         $('btnToggleEnabled').addEventListener('click', () => vscode.postMessage({ type: 'toggleEnabled' }));
         $('btnRestore').addEventListener('click', () => vscode.postMessage({ type: 'restore' }));
         $('btnReloadTop').addEventListener('click', () => vscode.postMessage({ type: 'reloadWindow' }));
@@ -1353,6 +1356,10 @@ async function handleWebviewMessage(msg, deps) {
       postState();
       return;
 
+    case 'showPet':
+      vscode.commands.executeCommand('bgSkin.pet.focus');
+      return;
+
     case 'reloadWindow':
       vscode.commands.executeCommand('workbench.action.reloadWindow');
       return;
@@ -1520,9 +1527,11 @@ function openCenterPanel(deps) {
 
   panel.webview.onDidReceiveMessage(
     (msg) => {
-      handleWebviewMessage(msg, activeDeps).catch((err) => {
-        deps.log('壁纸中心消息处理失败:', err && err.stack);
-      });
+      messageQueue = messageQueue
+        .then(() => handleWebviewMessage(msg, activeDeps))
+        .catch((err) => {
+          deps.log('壁纸中心消息处理失败:', err && err.stack);
+        });
     },
     null,
     deps.subscriptions

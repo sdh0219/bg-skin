@@ -1,7 +1,7 @@
 {
   "name": "bg-skin",
-  "displayName": "bg-skin — 壁纸中心 & 自定义编辑器背景",
-  "description": "VS Code Wallpaper Center & custom editor background — live preview studio, anime presets, local gallery, opacity/blur/position control, and CSS-only dynamic effects (sakura / stars / rain) with auto checksum fix & clean uninstall. VS Code 壁纸中心：实时编辑器预览、内置二次元预设、本地图库管理与纯 CSS 动效，自动处理校验和与卸载还原。",
+  "displayName": "bg-skin — 壁纸中心 & 小蓝鲸桌宠",
+  "description": "VS Code Wallpaper Center & coding companion pet — live preview studio, anime presets, local gallery, CSS-only dynamic effects (sakura / stars / rain), plus an original blue whale sidebar pet with pomodoro timer. VS Code 壁纸中心与原创小蓝鲸桌宠：实时编辑器预览、内置预设、本地图库、纯 CSS 动效与番茄钟陪伴，自动处理校验和与卸载还原。",
   "version": "1.1.0",
   "publisher": "bg-skin-dev",
   "license": "MIT",
@@ -19,8 +19,13 @@
     "background",
     "wallpaper",
     "skin",
+    "pet",
+    "pomodoro",
     "背景",
-    "壁纸"
+    "壁纸",
+    "桌宠",
+    "小蓝鲸",
+    "番茄钟"
   ],
   "activationEvents": [
     "onStartupFinished"

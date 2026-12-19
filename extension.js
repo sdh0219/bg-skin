@@ -535,6 +535,7 @@ function cmdMenu() {
   const items = [
     { label: '$(window) 打开壁纸中心（实时预览 / 图库 / 预设）', cmd: 'bgSkin.openCenter' },
     { label: '$(heart) 显示桌宠（小蓝鲸）', cmd: 'bgSkin.petShow' },
+    { label: '$(symbol-color) 桌宠：切换形象', cmd: 'bgSkin.petChoose' },
     { label: '$(clock) 桌宠：开始 / 结束番茄钟', cmd: 'bgSkin.petPomodoro' },
     { label: '$(sparkle) 预设皮肤（二次元）', cmd: 'bgSkin.applyPreset' },
     { label: '$(dice) 随机换一套预设', cmd: 'bgSkin.randomPreset' },
