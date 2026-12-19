@@ -261,7 +261,7 @@ async function cmdApplyPreset() {
     preset: p,
   }));
   const pick = await vscode.window.showQuickPick(items, {
-    title: 'bg-skin：选择预设皮肤（二次元壁纸 + 动效 + 推荐参数）',
+    title: 'bg-skin：选择精选预设壁纸（1920×1080 无水印 + 动效 + 推荐参数）',
     placeHolder: '选中后自动改图/动效并写入设置，重载窗口生效',
     matchOnDescription: true,
     matchOnDetail: true,
@@ -537,7 +537,7 @@ function cmdMenu() {
     { label: '$(heart) 显示桌宠（小蓝鲸）', cmd: 'bgSkin.petShow' },
     { label: '$(symbol-color) 桌宠：切换形象', cmd: 'bgSkin.petChoose' },
     { label: '$(clock) 桌宠：开始 / 结束番茄钟', cmd: 'bgSkin.petPomodoro' },
-    { label: '$(sparkle) 预设皮肤（二次元）', cmd: 'bgSkin.applyPreset' },
+    { label: '$(sparkle) 精选预设壁纸（高清无水印 16:9）', cmd: 'bgSkin.applyPreset' },
     { label: '$(dice) 随机换一套预设', cmd: 'bgSkin.randomPreset' },
     { label: '$(color-mode) 按亮/暗主题自动换肤', cmd: 'bgSkin.toggleThemePreset' },
     { label: '$(watch) 按时段自动换肤（早/午/晚/夜）', cmd: 'bgSkin.toggleTimePreset' },

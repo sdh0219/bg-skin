@@ -621,7 +621,32 @@ function run() {
     assert.strictEqual(presets.hourBucket(17), 'evening');
     assert.strictEqual(presets.hourBucket(21), 'night');
     assert.strictEqual(presets.hourBucket(3), 'night');
-    console.log('ok 27 - presets 虚拟路径、升级自愈与时段边界');
+
+    // 校验全部 6 张内置壁纸均为合法 1920×1080 JPEG（解析 SOF0/SOF2 帧头）
+    function jpegSize(buf) {
+      assert.ok(buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8, '必须以 JPEG SOI 魔数开头');
+      let i = 2;
+      while (i + 9 < buf.length) {
+        if (buf[i] !== 0xff) { i++; continue; }
+        const marker = buf[i + 1];
+        if (marker === 0xd9 || marker === 0xda) break;
+        const len = buf.readUInt16BE(i + 2);
+        if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+          return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+        }
+        i += 2 + len;
+      }
+      return null;
+    }
+    assert.strictEqual(presets.PRESETS.length, 6, '应内置 6 套精选预设');
+    for (const p of presets.PRESETS) {
+      const fp = presets.presetImagePath(p.file, extDir);
+      assert.ok(fs.existsSync(fp), `预设壁纸缺失: ${p.file}`);
+      const dim = jpegSize(fs.readFileSync(fp));
+      assert.ok(dim && dim.w === 1920 && dim.h === 1080, `${p.file} 尺寸应为 1920x1080，实际: ${JSON.stringify(dim)}`);
+    }
+    assert.ok(fs.existsSync(path.join(extDir, 'presets', 'SOURCES.md')), '应包含壁纸来源许可清单 SOURCES.md');
+    console.log('ok 27 - presets 虚拟路径、升级自愈、时段边界与 1920x1080 JPEG 校验');
   }
 
   // ---------- 28. src/discover.js：跨平台候选路径 ----------
