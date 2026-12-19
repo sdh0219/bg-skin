@@ -225,6 +225,7 @@ async function cmdOpenCenter() {
     subscriptions: extensionSubscriptions,
     config,
     log,
+    getPetEnabled: () => petView.getPetConfig().enabled,
     actions: {
       applyFlow,
       writePresetSettings,
@@ -235,8 +236,19 @@ async function cmdOpenCenter() {
       cmdSelectFolder,
       cmdRotateFromFolder,
       cmdRestore,
+      togglePet: () => (petController ? petController.toggleEnabled() : false),
     },
   });
+}
+
+async function cmdPetToggle() {
+  if (!petController) return;
+  const enabled = await petController.toggleEnabled();
+  vscode.window.setStatusBarMessage(
+    enabled ? '$(heart) 已开启小蓝鲸桌宠（见左侧资源管理器）' : '$(circle-slash) 已关闭桌宠',
+    4000
+  );
+  centerPanel.refreshCenterPanel();
 }
 
 async function cmdPetChoose() {
@@ -534,7 +546,7 @@ async function cmdRestore() {
 function cmdMenu() {
   const items = [
     { label: '$(window) 打开壁纸中心（实时预览 / 图库 / 预设）', cmd: 'bgSkin.openCenter' },
-    { label: '$(heart) 显示桌宠（小蓝鲸）', cmd: 'bgSkin.petShow' },
+    { label: '$(heart) 开启 / 关闭桌宠（小蓝鲸）', cmd: 'bgSkin.petToggle' },
     { label: '$(symbol-color) 桌宠：切换形象', cmd: 'bgSkin.petChoose' },
     { label: '$(clock) 桌宠：开始 / 结束番茄钟', cmd: 'bgSkin.petPomodoro' },
     { label: '$(sparkle) 精选预设壁纸（高清无水印 16:9）', cmd: 'bgSkin.applyPreset' },
@@ -572,7 +584,8 @@ async function activate(context) {
 
   const registrations = [
     ['bgSkin.openCenter', cmdOpenCenter],
-    ['bgSkin.petShow', () => vscode.commands.executeCommand('bgSkin.pet.focus')],
+    ['bgSkin.petToggle', cmdPetToggle],
+    ['bgSkin.petShow', () => petController && petController.showPet()],
     ['bgSkin.petPomodoro', () => petController && petController.togglePomodoro()],
     ['bgSkin.petChoose', cmdPetChoose],
     ['bgSkin.menu', cmdMenu],
@@ -596,7 +609,7 @@ async function activate(context) {
   }
 
   try {
-    petController = petView.activatePet(context, log);
+    petController = petView.activatePet(context, log, () => centerPanel.refreshCenterPanel());
   } catch (err) {
     log(`桌宠初始化失败: ${err && err.stack}`);
   }

@@ -723,10 +723,19 @@ function run() {
     assert.ok(html.includes('#0e639c'), '主按钮应有 fallback 色');
     assert.ok(html.includes('id="btnSwitch"'), '应提供切换形象按钮');
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    assert.strictEqual(pkg.publisher, 'sdh0219', 'publisher 应为正式名 sdh0219');
+    assert.strictEqual(pkg.icon, 'media/icon.png', 'package.json 应声明图标');
+    const iconBuf = fs.readFileSync(path.join(__dirname, '..', 'media', 'icon.png'));
+    assert.ok(iconBuf[0] === 0x89 && iconBuf[1] === 0x50 && iconBuf[2] === 0x4e && iconBuf[3] === 0x47, 'media/icon.png 应为合法 PNG');
+    assert.ok(pkg.contributes.commands.some((c) => c.command === 'bgSkin.petToggle'), '应声明 bgSkin.petToggle 命令');
+    assert.strictEqual(pkg.contributes.configuration.properties['bgSkin.pet.enabled'].default, false, '桌宠默认应关闭');
     assert.ok(pkg.contributes.views.explorer.some((v) => v.id === 'bgSkin.pet'), 'package.json 应声明桌宠视图');
     assert.ok(pkg.contributes.configuration.properties['bgSkin.pet.type'].enum.includes('blueWhale'));
     assert.ok(!('bgSkin.pet.enabled' in (pkg.contributes.configuration.properties['bgSkin.timePresets'].properties)), 'timePresets 不应混入桌宠配置');
-    console.log('ok 32 - 桌宠页面 CSP 与 package.json 声明');
+    const centerTpl = require('../src/centerTemplate');
+    assert.strictEqual(centerPanel.renderShellHtml('vscode-webview://t', 'n'), centerTpl.renderShellHtml('vscode-webview://t', 'n'));
+    assert.ok(centerTpl.renderShellHtml('vscode-webview://t', 'n').includes('id="btnTogglePet"'), '壁纸中心顶栏应含桌宠开关按钮');
+    console.log('ok 32 - 桌宠页面 CSP、图标、默认关闭与开关校验');
   }
 
   // 清理

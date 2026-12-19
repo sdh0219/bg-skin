@@ -1,8 +1,15 @@
-# bg-skin — VS Code 壁纸中心 & 小蓝鲸桌宠
+# bg-skin — VS Code 编辑器背景插件
 
-把 VS Code 打造成拥有**可视化壁纸中心**和**原创小蓝鲸桌宠**的个性工作台：提供实时编辑器预览舞台、内置预设馆、本地图库缩略图网格、纯 CSS 动效（樱花/星空/细雨）、侧边栏情绪互动桌宠与番茄钟（25 + 5），并自动处理校验和与卸载还原。对标 `shalldie.background` 与 `AShujiao.background-cover`。
+主打**稳定与可还原**的 VS Code 编辑器背景扩展插件：内置可视化「壁纸中心」、6 套 1920×1080 CC0 / NASA 无水印高清摄影预设、本地图库管理与纯 CSS 动效（樱花/星空/细雨）；另内置**可选小蓝鲸桌宠**（**默认关闭**，支持命令面板或壁纸中心顶栏一键开启/关闭，不改核心文件）。
 
-> **English** | Turn VS Code into a Wallpaper Center with a coding companion pet: live editor preview studio, built-in presets, local image gallery grid, CSS-only dynamic effects (sakura / stars / rain), and an original blue whale sidebar pet with pomodoro timer. Auto checksum fixing, upgrade re-patching, and clean uninstall restoration included.
+> **English** | A rock-solid VS Code editor background plugin with a visual Wallpaper Center, 6 watermark-free 1080p presets, CSS-only dynamic effects (sakura / stars / rain), automatic checksum fixing, upgrade re-patching, and clean uninstall restoration. Also includes an optional toggleable blue whale sidebar pet (off by default).
+
+<p align="center">
+  <img src="docs/preview-center.png" alt="bg-skin 壁纸中心预览" width="760" />
+</p>
+<p align="center">
+  <img src="docs/preview-pet.png" alt="可选小蓝鲸桌宠预览（默认关闭）" width="280" />
+</p>
 
 ## 📥 安装
 
@@ -14,7 +21,7 @@
 | 代际 | 版本 / 分支 | 定位与核心特点 |
 | --- | --- | --- |
 | **第一代（经典轻量版）** | `v0.2.0` / `v0.5.1`（`release/v0.x`） | 轻量命令菜单路线：`v0.2.0`（23 KB 纯净无内置图）；`v0.5.1` 含 6 套内置预设、图库轮换与主题/时段静默换肤 |
-| **第二代（壁纸中心版）** | `v1.0.0+`（`main`） | 升级为「可视化壁纸中心」+ 原创小蓝鲸桌宠（`v1.1.0` 起内置侧边栏桌宠与 25+5 番茄钟）：仿真编辑器实时预览舞台 + 预设馆 + 本地图库网格 + 纯 CSS 动态皮肤 + 全平台与稳定性全面加固 |
+| **第二代（壁纸中心版）** | `v1.1.0+`（`main`） | 第二代首个对外正式版：聚焦「VS Code 编辑器背景插件」，内置可视化壁纸中心、6 套 1080p 无水印预设、纯 CSS 动态皮肤与全平台加固；附可选小蓝鲸桌宠（默认关闭，一键开关） |
 
 ## 工作原理与安全设计
 
@@ -34,7 +41,8 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
 | 命令 | 说明 |
 | --- | --- |
 | `bg-skin: 打开壁纸中心` | 打开 Webview 可视化壁纸中心（实时预览 / 预设馆 / 本地图库 / 智能换肤） |
-| `bg-skin: 显示桌宠` | 在资源管理器侧边栏展开桌宠「小蓝鲸」：保存开心、报错担心、久不动睡着、深夜提醒休息 |
+| `bg-skin: 开启 / 关闭桌宠` | 一键开启或关闭可选的小蓝鲸桌宠（默认关闭；开启后见左侧资源管理器） |
+| `bg-skin: 显示桌宠` | 展开并聚焦侧边栏桌宠（若当前关闭会自动开启） |
 | `bg-skin: 桌宠：开始 / 结束番茄钟` | 25 分钟专注 + 5 分钟休息，宠物陪你倒计时 |
 | `bg-skin: 桌宠：切换形象` | 小蓝鲸 / 橘猫 / 灰猫 / 柴犬 |
 | `bg-skin: 精选预设壁纸（高清无水印 16:9）` | 内置 6 套 CC0 / NASA Public Domain 高清无水印 1920×1080 摄影壁纸 + 推荐动效/参数，一键套用（来源见 `presets/SOURCES.md`） |
@@ -75,7 +83,7 @@ VS Code 没有官方的背景 API，本扩展采用社区通行方案：向安�
   "bgSkin.position": "cover",
   "bgSkin.mode": "behind",
   "bgSkin.effect": "none",                  // none | sakura | stars | rain（纯 CSS 动效）
-  "bgSkin.pet.enabled": true,               // 侧边栏桌宠开关
+  "bgSkin.pet.enabled": false,              // 侧边栏可选桌宠开关（默认关闭，一键开启/关闭）
   "bgSkin.pet.type": "blueWhale",           // blueWhale | orangeCat | grayCat | shiba
   "bgSkin.pet.name": "小蓝",
   "bgSkin.pet.reminders": true              // 深夜/喝水等主动提醒

@@ -1,9 +1,10 @@
 {
   "name": "bg-skin",
-  "displayName": "bg-skin — 壁纸中心 & 小蓝鲸桌宠",
-  "description": "VS Code Wallpaper Center & coding companion pet — live preview studio, anime presets, local gallery, CSS-only dynamic effects (sakura / stars / rain), plus an original blue whale sidebar pet with pomodoro timer. VS Code 壁纸中心与原创小蓝鲸桌宠：实时编辑器预览、内置预设、本地图库、纯 CSS 动效与番茄钟陪伴，自动处理校验和与卸载还原。",
+  "displayName": "bg-skin — VS Code 编辑器背景插件",
+  "description": "Stable VS Code editor background plugin with a visual Wallpaper Center, 6 watermark-free 1080p presets, CSS-only effects (sakura / stars / rain), auto checksum fix, clean uninstall, and an optional toggleable blue whale sidebar pet (off by default). 主打稳定还原的 VS Code 编辑器背景插件：可视化壁纸中心、6 套 1080p 无水印预设、纯 CSS 动效与自动校验和修复；内置可选小蓝鲸桌宠（默认关闭，一键开关）。",
   "version": "1.1.0",
-  "publisher": "bg-skin-dev",
+  "publisher": "sdh0219",
+  "icon": "media/icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -43,6 +44,11 @@
       ]
     },
     "commands": [
+      {
+        "command": "bgSkin.petToggle",
+        "title": "开启 / 关闭桌宠",
+        "category": "bg-skin"
+      },
       {
         "command": "bgSkin.petShow",
         "title": "显示桌宠",
@@ -144,8 +150,8 @@
       "properties": {
         "bgSkin.pet.enabled": {
           "type": "boolean",
-          "default": true,
-          "description": "是否在资源管理器侧边栏显示桌宠。"
+          "default": false,
+          "description": "是否在资源管理器侧边栏显示桌宠（默认关闭，可通过命令或壁纸中心顶栏一键开启/关闭）。"
         },
         "bgSkin.pet.type": {
           "type": "string",

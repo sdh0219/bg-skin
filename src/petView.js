@@ -27,15 +27,16 @@ function todayKey() {
 function getPetConfig() {
   const c = vscode.workspace.getConfiguration('bgSkin.pet');
   return {
-    enabled: c.get('enabled', true),
+    enabled: c.get('enabled', false),
     type: pet.normalizePetType(c.get('type', 'blueWhale')),
     name: String(c.get('name', '小蓝') || '小蓝').slice(0, 12),
     reminders: c.get('reminders', true),
   };
 }
 
-function activatePet(context, log) {
+function activatePet(context, log, onConfigChange) {
   const say = typeof log === 'function' ? log : () => {};
+  const notifyConfigChange = typeof onConfigChange === 'function' ? onConfigChange : () => {};
   let view = null;
   let sleeping = false;
   let mood = 'idle';
@@ -43,6 +44,7 @@ function activatePet(context, log) {
   let moodTimer = null;
   let bubbleTimer = null;
   let pomoTimer = null;
+  let focusTimer = null;
   let pomo = null;
   // ---------------------------------------------------------- 报错联动
   function countErrors() {
@@ -159,12 +161,48 @@ function activatePet(context, log) {
   }
 
   function togglePomodoro() {
+    if (!getPetConfig().enabled) return;
     if (pomo) {
       stopPomodoro(false);
       return;
     }
     startPhase('focus');
     react('happy', line('focusStart'), 3000);
+  }
+
+  async function setEnabled(next) {
+    const enabled = !!next;
+    await vscode.workspace
+      .getConfiguration('bgSkin.pet')
+      .update('enabled', enabled, vscode.ConfigurationTarget.Global);
+    clearTimeout(focusTimer);
+    if (enabled) {
+      lastActivity = Date.now();
+      sleeping = false;
+      mood = 'idle';
+      say('桌宠已开启');
+      focusTimer = setTimeout(() => {
+        vscode.commands.executeCommand('bgSkin.pet.focus');
+      }, 150);
+    } else {
+      stopPomodoro(true);
+      say('桌宠已关闭');
+    }
+    notifyConfigChange();
+    return enabled;
+  }
+
+  async function toggleEnabled() {
+    return setEnabled(!getPetConfig().enabled);
+  }
+
+  async function showPet() {
+    if (!getPetConfig().enabled) {
+      await setEnabled(true);
+      return true;
+    }
+    vscode.commands.executeCommand('bgSkin.pet.focus');
+    return true;
   }
 
   function evaluateDiagnostics() {
@@ -220,6 +258,7 @@ function activatePet(context, log) {
   // ---------------------------------------------------------- 事件
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument(() => {
+      if (!getPetConfig().enabled) return;
       wake();
       const s = loadStats();
       s.saves += 1;
@@ -227,21 +266,30 @@ function activatePet(context, log) {
       react('happy', Math.random() < 0.34 ? line('saved') : '', 2200);
     }),
     vscode.workspace.onDidChangeTextDocument((e) => {
+      if (!getPetConfig().enabled) return;
       if (e.contentChanges.length) wake();
     }),
-    vscode.window.onDidChangeActiveTextEditor(() => wake()),
+    vscode.window.onDidChangeActiveTextEditor(() => {
+      if (!getPetConfig().enabled) return;
+      wake();
+    }),
     vscode.languages.onDidChangeDiagnostics(() => {
+      if (!getPetConfig().enabled) return;
       clearTimeout(diagTimer);
       diagTimer = setTimeout(evaluateDiagnostics, 1500);
     }),
     vscode.tasks.onDidEndTaskProcess((e) => {
+      if (!getPetConfig().enabled) return;
       if (e.exitCode === 0) react('happy', line('buildOk'), 3500);
       else if (typeof e.exitCode === 'number') react('worried', line('buildFail'), 3500);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('bgSkin.pet')) push();
+      if (!e.affectsConfiguration('bgSkin.pet')) return;
+      if (!getPetConfig().enabled) stopPomodoro(true);
+      else push();
+      notifyConfigChange();
     }),
-    { dispose: () => [moodTimer, bubbleTimer, pomoTimer, diagTimer].forEach(clearTimeout) }
+    { dispose: () => [moodTimer, bubbleTimer, pomoTimer, diagTimer, focusTimer].forEach(clearTimeout) }
   );
 
   // 每 30 秒：久不操作睡觉、深夜与闲聊提醒
@@ -270,6 +318,9 @@ function activatePet(context, log) {
 
   return {
     togglePomodoro,
+    setEnabled,
+    toggleEnabled,
+    showPet,
     refresh: push,
   };
 }

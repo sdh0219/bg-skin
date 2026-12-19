@@ -2,8 +2,10 @@
 
 ## 1.1.0 (2026-12-19)
 
-桌宠：原创「小蓝鲸」陪你写代码：
+第二代首个对外正式版：VS Code 编辑器背景插件（壁纸中心 + 6 套无水印高清预设 + 可选小蓝鲸桌宠）：
 
+- **定位与开关**：明确聚焦 VS Code 编辑器背景插件，内置可选小蓝鲸桌宠默认关闭（`bgSkin.pet.enabled: false`），新增 `bgSkin.petToggle` 命令及壁纸中心顶栏「🐳 开启桌宠 / 关闭桌宠」按钮，关闭态下全部事件监听静默跳过
+- **对外门面与工程化**：正式 `publisher: sdh0219`、新增 `256×256` 原创小蓝鲸图标 `media/icon.png`、README 首屏预览图（`docs/preview-center.png` / `docs/preview-pet.png`）、GitHub Actions CI（`.github/workflows/ci.yml`）；拆分 `src/centerTemplate.js` 精简 `src/centerPanel.js`
 - 资源管理器侧边栏新增桌宠视图（官方 Webview 视图 API，不改核心文件、不注入脚本）
 - 原创矢量小蓝鲸（渐变、高光、眼睛眼皮动画、摆尾、开心时喷水），另附橘猫 / 灰猫 / 柴犬像素造型
 - 情绪联动：保存文件→开心；报错出现→担心、报错清零→庆祝；任务成功/失败；久不操作→睡着；深夜提醒休息
