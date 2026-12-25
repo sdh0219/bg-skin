@@ -37,6 +37,7 @@ function getPetConfig() {
 function activatePet(context, log, onConfigChange) {
   const say = typeof log === 'function' ? log : () => {};
   const notifyConfigChange = typeof onConfigChange === 'function' ? onConfigChange : () => {};
+  let cachedCfg = getPetConfig();
   let view = null;
   let sleeping = false;
   let mood = 'idle';
@@ -77,7 +78,7 @@ function activatePet(context, log, onConfigChange) {
 
   function push() {
     if (!view) return;
-    const cfg = getPetConfig();
+    const cfg = cachedCfg;
     const s = loadStats();
     view.webview.postMessage({
       type: 'state',
@@ -116,7 +117,7 @@ function activatePet(context, log, onConfigChange) {
   }
 
   function line(kind) {
-    return pet.pickLine(kind, getPetConfig().type);
+    return pet.pickLine(kind, cachedCfg.type);
   }
 
   function wake() {
@@ -161,7 +162,7 @@ function activatePet(context, log, onConfigChange) {
   }
 
   function togglePomodoro() {
-    if (!getPetConfig().enabled) return;
+    if (!cachedCfg.enabled) return;
     if (pomo) {
       stopPomodoro(false);
       return;
@@ -175,6 +176,8 @@ function activatePet(context, log, onConfigChange) {
     await vscode.workspace
       .getConfiguration('bgSkin.pet')
       .update('enabled', enabled, vscode.ConfigurationTarget.Global);
+    cachedCfg = getPetConfig();
+    cachedCfg.enabled = enabled;
     clearTimeout(focusTimer);
     if (enabled) {
       lastActivity = Date.now();
@@ -193,11 +196,11 @@ function activatePet(context, log, onConfigChange) {
   }
 
   async function toggleEnabled() {
-    return setEnabled(!getPetConfig().enabled);
+    return setEnabled(!cachedCfg.enabled);
   }
 
   async function showPet() {
-    if (!getPetConfig().enabled) {
+    if (!cachedCfg.enabled) {
       await setEnabled(true);
       return true;
     }
@@ -258,7 +261,7 @@ function activatePet(context, log, onConfigChange) {
   // ---------------------------------------------------------- 事件
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument(() => {
-      if (!getPetConfig().enabled) return;
+      if (!cachedCfg.enabled) return;
       wake();
       const s = loadStats();
       s.saves += 1;
@@ -266,26 +269,27 @@ function activatePet(context, log, onConfigChange) {
       react('happy', Math.random() < 0.34 ? line('saved') : '', 2200);
     }),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (!getPetConfig().enabled) return;
+      if (!cachedCfg.enabled) return;
       if (e.contentChanges.length) wake();
     }),
     vscode.window.onDidChangeActiveTextEditor(() => {
-      if (!getPetConfig().enabled) return;
+      if (!cachedCfg.enabled) return;
       wake();
     }),
     vscode.languages.onDidChangeDiagnostics(() => {
-      if (!getPetConfig().enabled) return;
+      if (!cachedCfg.enabled) return;
       clearTimeout(diagTimer);
       diagTimer = setTimeout(evaluateDiagnostics, 1500);
     }),
     vscode.tasks.onDidEndTaskProcess((e) => {
-      if (!getPetConfig().enabled) return;
+      if (!cachedCfg.enabled) return;
       if (e.exitCode === 0) react('happy', line('buildOk'), 3500);
       else if (typeof e.exitCode === 'number') react('worried', line('buildFail'), 3500);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration('bgSkin.pet')) return;
-      if (!getPetConfig().enabled) stopPomodoro(true);
+      cachedCfg = getPetConfig();
+      if (!cachedCfg.enabled) stopPomodoro(true);
       else push();
       notifyConfigChange();
     }),
@@ -294,7 +298,7 @@ function activatePet(context, log, onConfigChange) {
 
   // 每 30 秒：久不操作睡觉、深夜与闲聊提醒
   const ticker = setInterval(() => {
-    const cfg = getPetConfig();
+    const cfg = cachedCfg;
     if (!cfg.enabled) return;
     const now = Date.now();
     if (!sleeping && now - lastActivity > IDLE_SLEEP_MS && !pomo) {

@@ -46,22 +46,24 @@ function isLightTheme() {
   }
 }
 
-/** 把预设写入设置（使用 preset:<id> 虚拟路径，避免扩展升级路径失效）。 */
-async function writePresetSettings(p) {
+/** 把预设写入设置（使用 preset:<id> 虚拟路径，避免扩展升级路径失效）。opts.enable=true 时同步启用背景。 */
+async function writePresetSettings(p, opts) {
   const baseDir = extensionPath || __dirname;
   const img = presets.presetImagePath(p.file, baseDir);
   if (!fs.existsSync(img)) {
     log(`预设图片缺失: ${img}`);
     return false;
   }
-  await config.updateSettings({
+  const updates = {
     images: [presets.toPresetToken(p.id)],
     opacity: p.opacity,
     blur: p.blur,
     position: p.position,
     mode: p.mode,
     effect: effects.normalizeEffect(p.effect || 'none'),
-  });
+  };
+  if (opts && opts.enable) updates.enabled = true;
+  await config.updateSettings(updates);
   return true;
 }
 
@@ -280,7 +282,7 @@ async function cmdApplyPreset() {
   });
   if (!pick) return;
   const p = pick.preset;
-  const ok = await writePresetSettings(p);
+  const ok = await writePresetSettings(p, { enable: true });
   if (!ok) {
     showOutputButton(`预设图片缺失：${p.file}`, 'error');
     return;
@@ -296,7 +298,7 @@ async function cmdRandomPreset(opts) {
   const pool = presets.PRESETS.filter((p) => !presets.isSamePresetEntry(cfg.images[0], p.id, baseDir));
   const list = pool.length ? pool : presets.PRESETS;
   const p = list[Math.floor(Math.random() * list.length)];
-  const ok = await writePresetSettings(p);
+  const ok = await writePresetSettings(p, { enable: true });
   if (!ok) {
     showOutputButton(`预设图片缺失：${p.file}`, 'error');
     return;
@@ -582,6 +584,22 @@ async function activate(context) {
   log('=== bg-skin activate ===');
   log(`VS Code ${vscode.version} | appRoot: ${vscode.env.appRoot}`);
 
+  // 检测旧发布者版本（bg-skin-dev.bg-skin）：避免两代插件并存引起命令冲突
+  const legacyId = 'bg-skin-dev.bg-skin';
+  if (extensionId !== legacyId && vscode.extensions.getExtension(legacyId)) {
+    log(`警告：检测到旧版扩展 ${legacyId} 仍在运行，可能与 ${extensionId} 冲突`);
+    vscode.window
+      .showWarningMessage(
+        'bg-skin：检测到旧版扩展（bg-skin-dev.bg-skin）仍在运行，请先卸载旧版并重载窗口以避免命令冲突。',
+        '打开扩展面板'
+      )
+      .then((pick) => {
+        if (pick === '打开扩展面板') {
+          vscode.commands.executeCommand('workbench.extensions.search', legacyId);
+        }
+      });
+  }
+
   const registrations = [
     ['bgSkin.openCenter', cmdOpenCenter],
     ['bgSkin.petToggle', cmdPetToggle],
@@ -605,7 +623,11 @@ async function activate(context) {
     ['bgSkin.restore', cmdRestore],
   ];
   for (const [cmd, fn] of registrations) {
-    context.subscriptions.push(vscode.commands.registerCommand(cmd, fn));
+    try {
+      context.subscriptions.push(vscode.commands.registerCommand(cmd, fn));
+    } catch (err) {
+      log(`注册命令失败 ${cmd}: ${err && err.message}`);
+    }
   }
 
   try {

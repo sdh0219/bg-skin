@@ -23,10 +23,13 @@ try {
 }
 
 
+const GALLERY_PAGE_SIZE = 120;
+
 let activePanel = null;
 let activeDeps = null;
 let bootSignature = null;
 let messageQueue = Promise.resolve();
+let galleryCap = GALLERY_PAGE_SIZE;
 
 function stateSignature(appRoot) {
   const s = patcher.readState(appRoot);
@@ -98,21 +101,24 @@ function buildPayload(webview, deps) {
   });
 
   // 我的图库：优先展示图库文件夹扫描列表或已选的本地图片（排除内置 preset: token）
-  const rawGallery = cfg.imageFolder
+  const fromFolder = !!cfg.imageFolder;
+  const rawGallery = fromFolder
     ? config.listImagesInFolder(cfg.imageFolder, deps.log)
     : (cfg.images || []).filter((entry) => !presets.parsePresetToken(entry));
 
+  const totalGalleryCount = rawGallery.length;
+  const slicedGallery = rawGallery.slice(0, galleryCap);
   const gallery = [];
-  for (const entry of rawGallery) {
-    const resolved = presets.resolveImageEntry(entry, extensionPath);
-    if (!resolved || !fs.existsSync(resolved)) continue;
+  for (const entry of slicedGallery) {
+    const resolved = fromFolder ? entry : presets.resolveImageEntry(entry, extensionPath);
+    if (!resolved || (!fromFolder && !fs.existsSync(resolved))) continue;
     const isCurrent = !!currentDisk && path.resolve(resolved) === path.resolve(currentDisk);
     gallery.push({
       entry,
       name: path.basename(resolved),
       thumbUri: webview.asWebviewUri(vscode.Uri.file(resolved)).toString(),
       isCurrent,
-      removable: !cfg.imageFolder,
+      removable: !fromFolder,
     });
   }
 
@@ -139,6 +145,7 @@ function buildPayload(webview, deps) {
         : '',
     currentImageLabel,
     gallery,
+    totalGalleryCount,
   };
 }
 
@@ -163,6 +170,11 @@ async function handleWebviewMessage(msg, deps) {
 
   switch (msg.type) {
     case 'ready':
+      postState();
+      return;
+
+    case 'loadMoreGallery':
+      galleryCap += GALLERY_PAGE_SIZE;
       postState();
       return;
 
@@ -222,7 +234,7 @@ async function handleWebviewMessage(msg, deps) {
     case 'applyPreset': {
       const p = presets.findPreset(msg.id);
       if (!p) return;
-      const ok = await actions.writePresetSettings(p);
+      const ok = await actions.writePresetSettings(p, { enable: true });
       if (!ok) return;
       const res = actions.applyFlow(`已应用预设「${p.name}」`, { silent: true });
       if (msg.reload && res && res.ok) {
@@ -324,6 +336,7 @@ function openCenterPanel(deps) {
   }
 
   const cfg = deps.config.getConfig();
+  galleryCap = GALLERY_PAGE_SIZE;
   const panel = vscode.window.createWebviewPanel(
     'bgSkin.center',
     'bg-skin 壁纸中心',

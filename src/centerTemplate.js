@@ -773,6 +773,7 @@ function renderShellHtml(cspSource, nonce) {
       let draft = null;
       let previewLight = false;
       let galleryLimit = ${MAX_GALLERY_BATCH};
+      let lastRenderedEffect = null;
 
       const $ = (id) => document.getElementById(id);
 
@@ -825,26 +826,31 @@ function renderShellHtml(cspSource, nonce) {
         if (draft.previewUri) {
           bg.style.backgroundImage = 'url("' + draft.previewUri + '")';
           bg.style.opacity = String(op);
-          bg.style.filter = 'blur(' + draft.blur + 'px)';
+          bg.style.filter = draft.blur > 0 ? ('blur(' + draft.blur + 'px)') : 'none';
           bg.style.backgroundSize = draft.position === 'center' ? 'auto' : draft.position;
           bg.style.backgroundPosition = 'center';
         } else {
           bg.style.backgroundImage = 'none';
           bg.style.opacity = '0';
+          bg.style.filter = 'none';
         }
         $('previewImageLabel').textContent = draft.imageLabel || '未选择壁纸';
 
-        // 动效层
-        const fx = $('previewFx');
-        fx.className = 'preview-fx';
-        fx.textContent = '';
-        if (draft.effect && draft.effect !== 'none') {
-          fx.classList.add('preview-fx--' + draft.effect);
-          const list = PARTICLE_SPECS[draft.effect] || [];
-          for (const styleText of list) {
-            const i = document.createElement('i');
-            i.setAttribute('style', styleText);
-            fx.appendChild(i);
+        // 动效层：仅在动效类型变化时重建粒子 DOM，拖动滑块不重置动画
+        const nextFx = draft.effect || 'none';
+        if (nextFx !== lastRenderedEffect) {
+          lastRenderedEffect = nextFx;
+          const fx = $('previewFx');
+          fx.className = 'preview-fx';
+          fx.textContent = '';
+          if (nextFx !== 'none') {
+            fx.classList.add('preview-fx--' + nextFx);
+            const list = PARTICLE_SPECS[nextFx] || [];
+            for (const styleText of list) {
+              const i = document.createElement('i');
+              i.setAttribute('style', styleText);
+              fx.appendChild(i);
+            }
           }
         }
 
@@ -983,16 +989,17 @@ function renderShellHtml(cspSource, nonce) {
 
       function renderGallery() {
         const items = appState.gallery || [];
+        const totalCount = typeof appState.totalGalleryCount === 'number' ? appState.totalGalleryCount : items.length;
         const hasFolder = !!appState.config.imageFolder;
         $('btnClearFolder').classList.toggle('hidden', !hasFolder);
         $('gallerySummary').textContent = hasFolder
-          ? '已绑定图库：' + appState.config.imageFolder + '（共 ' + items.length + ' 张）'
-          : '已选本地图片 ' + items.length + ' 张';
+          ? '已绑定图库：' + appState.config.imageFolder + '（共 ' + totalCount + ' 张）'
+          : '已选本地图片 ' + totalCount + ' 张';
 
         const grid = $('galleryGrid');
         grid.textContent = '';
-        $('galleryEmpty').classList.toggle('hidden', items.length > 0);
-        $('btnLoadMore').classList.toggle('hidden', items.length <= galleryLimit);
+        $('galleryEmpty').classList.toggle('hidden', totalCount > 0);
+        $('btnLoadMore').classList.toggle('hidden', items.length <= galleryLimit && items.length >= totalCount);
 
         const slice = items.slice(0, galleryLimit);
         for (const item of slice) {
@@ -1156,7 +1163,13 @@ function renderShellHtml(cspSource, nonce) {
         $('btnRandomImage').addEventListener('click', () => vscode.postMessage({ type: 'randomImage' }));
         $('btnLoadMore').addEventListener('click', () => {
           galleryLimit += ${MAX_GALLERY_BATCH};
-          renderGallery();
+          const items = (appState && appState.gallery) || [];
+          const total = (appState && appState.totalGalleryCount) || items.length;
+          if (galleryLimit > items.length && items.length < total) {
+            vscode.postMessage({ type: 'loadMoreGallery' });
+          } else {
+            renderGallery();
+          }
         });
 
         $('btnSaveSmart').addEventListener('click', () => {

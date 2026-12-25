@@ -157,6 +157,7 @@ vsce package          # 生成 bg-skin-x.x.x.vsix，然后按第二节安装
 
 ## 七、反馈与更新
 
-- 新版本发布在 [Releases 页面](https://github.com/sdh0219/bg-skin/releases)，更新方式 = 下载新 .vsix 重复第二节（无需先卸载）；
+- 新版本发布在 [Releases 页面](https://github.com/sdh0219/bg-skin/releases)，更新方式 = 下载新 `.vsix` 重复第二节；
+- ⚠️ **从旧版 `v0.2.0` 升级请注意**：因 `v1.1.0` 启用了正式发布者 ID `sdh0219.bg-skin`（旧版为 `bg-skin-dev.bg-skin`），请先在扩展面板卸载旧版再安装新版，避免两版并存冲突；
 - 问题反馈请开 [Issue](https://github.com/sdh0219/bg-skin/issues)，附上输出面板（bg-skin 通道）的日志截图；
 - 欢迎 Star ⭐ 支持更新动力。

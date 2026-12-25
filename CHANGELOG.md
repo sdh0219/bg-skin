@@ -13,7 +13,8 @@
 - 新增命令：`bgSkin.petShow` / `bgSkin.petPomodoro` / `bgSkin.petChoose`；设置：`bgSkin.pet.enabled / type / name / reminders`
 - 只修改桌宠设置时不再触发壁纸补丁同步；沙箱测试扩至 32 项
 - 全部 6 套内置壁纸焕新为 1920×1080 CC0 / NASA Public Domain 高清无水印摄影（彻底移除旧图水印，来源与许可清单见 `presets/SOURCES.md`）
-- 细节修复：壁纸中心 Webview 消息处理串行排队（防连点配置竞态）、顶部增加「🐳 桌宠」快捷按钮；桌宠保存空文本不再误清已有气泡、初始化时读取工作区存量报错避免误报、视图销毁时释放监听器、窄侧栏防横向滚动并补齐按钮 fallback 色与「切换形象」按钮；快捷菜单补齐 `bgSkin.petChoose`
+- 细节修复：壁纸中心 Webview 消息处理串行排队（防连点配置竞态）、顶部增加「🐳 开启/关闭桌宠」动态开关、关闭背景态点一键应用预设自动重新启用、检测旧发布者版本 `bg-skin-dev.bg-skin` 冲突并引导卸载；桌宠保存空文本不再误清已有气泡、初始化时读取工作区存量报错避免误报、视图销毁时释放监听器、窄侧栏防横向滚动并补齐「切换形象」按钮；快捷菜单补齐 `bgSkin.petChoose`
+- 流畅度优化：`blur=0` 省略全屏 `filter: blur(0px)` 空滤镜、动效层增加 `contain: strict` / `will-change` GPU 合成隔离、拖动滑块不重置预览动效粒子、超大本地图库按 120 张分页下发、桌宠 SVG 未变化不重建节点（不打断呼吸/摆尾动画）、空闲时跳过每秒无效 DOM 写入、打字热路径缓存桌宠配置零额外 `getConfiguration` 调用
 
 ## 1.0.0 (2026-12-18)
 

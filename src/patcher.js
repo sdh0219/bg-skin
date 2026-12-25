@@ -208,7 +208,7 @@ function buildInnerCss(cfg) {
     `  background-position: ${position};`,
     `  background-size: ${size};`,
     `  opacity: ${opacity.toFixed(3)};`,
-    `  filter: blur(${blur}px);`,
+    ...(blur > 0 ? [`  filter: blur(${blur}px);`] : []),
     '}',
   ];
   const fx = effects.buildEffectCss(cfg.effect, overlay);

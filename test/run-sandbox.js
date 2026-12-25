@@ -584,8 +584,15 @@ function run() {
     const css = read(CSS_PATH).toString();
     assert.ok(css.includes('rotate(10deg)'), 'rain 应包含微斜下落角度');
     assert.ok(css.includes('prefers-reduced-motion: reduce'), '应包含减弱动画无障碍媒体查询');
+    assert.ok(css.includes('contain: strict'), '动效容器应声明 contain: strict 隔离合成层');
+    assert.ok(css.includes('will-change: transform'), '粒子应声明 will-change: transform');
+    assert.ok(!css.includes('filter: blur('), 'blur=0 时不应输出空滤镜 filter: blur(0px)');
+    const blurCss = patcher.buildInnerCss({ ...CFG1, blur: 4 });
+    assert.ok(blurCss.includes('filter: blur(4px)'), 'blur>0 时应输出对应 blur 滤镜');
+    const starsCss = patcher.buildInnerCss(CFG_STARS);
+    assert.ok(starsCss.includes('will-change: opacity'), 'stars 应声明 will-change: opacity');
     patcher.restore(APP_ROOT, log);
-    console.log('ok 25 - 动效交错相位、细雨速度与 reduced-motion');
+    console.log('ok 25 - 动效交错相位、细雨速度、GPU 合成提示与 blur(0) 省略');
   }
 
   // ---------- 26. sakura -> none 切换不留多余空行 ----------
@@ -722,6 +729,8 @@ function run() {
     assert.ok(html.includes('box-sizing: border-box'), '应声明 border-box');
     assert.ok(html.includes('#0e639c'), '主按钮应有 fallback 色');
     assert.ok(html.includes('id="btnSwitch"'), '应提供切换形象按钮');
+    assert.ok(html.includes('lastSvg'), '桌宠 SVG 应缓存防重复解析打断动画');
+    assert.ok(html.includes('wasPomoActive'), '桌宠空闲时应跳过每秒无效 DOM 写入');
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     assert.strictEqual(pkg.publisher, 'sdh0219', 'publisher 应为正式名 sdh0219');
     assert.strictEqual(pkg.icon, 'media/icon.png', 'package.json 应声明图标');
@@ -733,9 +742,12 @@ function run() {
     assert.ok(pkg.contributes.configuration.properties['bgSkin.pet.type'].enum.includes('blueWhale'));
     assert.ok(!('bgSkin.pet.enabled' in (pkg.contributes.configuration.properties['bgSkin.timePresets'].properties)), 'timePresets 不应混入桌宠配置');
     const centerTpl = require('../src/centerTemplate');
-    assert.strictEqual(centerPanel.renderShellHtml('vscode-webview://t', 'n'), centerTpl.renderShellHtml('vscode-webview://t', 'n'));
-    assert.ok(centerTpl.renderShellHtml('vscode-webview://t', 'n').includes('id="btnTogglePet"'), '壁纸中心顶栏应含桌宠开关按钮');
-    console.log('ok 32 - 桌宠页面 CSP、图标、默认关闭与开关校验');
+    const centerHtml = centerTpl.renderShellHtml('vscode-webview://t', 'n');
+    assert.strictEqual(centerPanel.renderShellHtml('vscode-webview://t', 'n'), centerHtml);
+    assert.ok(centerHtml.includes('id="btnTogglePet"'), '壁纸中心顶栏应含桌宠开关按钮');
+    assert.ok(centerHtml.includes('lastRenderedEffect'), '壁纸中心拖动滑块不得重置动效 DOM');
+    assert.ok(centerHtml.includes('loadMoreGallery'), '大图库应支持按页按需加载');
+    console.log('ok 32 - 桌宠页面 CSP、图标、默认关闭、开关与性能护栏校验');
   }
 
   // 清理

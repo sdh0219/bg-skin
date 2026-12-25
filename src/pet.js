@@ -334,6 +334,9 @@ function renderPetHtml(cspSource, nonce) {
 (function () {
   var vscode = acquireVsCodeApi();
   var state = null;
+  var lastSvg = '';
+  var wasPomoActive = false;
+  var pomoInited = false;
   function $(id) { return document.getElementById(id); }
   function fmt(ms) {
     var s = Math.max(0, Math.round(ms / 1000));
@@ -341,6 +344,8 @@ function renderPetHtml(cspSource, nonce) {
     return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
   }
   function renderSvg(svgText) {
+    if (svgText === lastSvg) return;
+    lastSvg = svgText;
     var host = $('svgHost');
     host.textContent = '';
     var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
@@ -350,13 +355,18 @@ function renderPetHtml(cspSource, nonce) {
   function tick() {
     if (!state) return;
     var p = state.pomo;
-    var fill = $('pomoFill');
     if (!p) {
+      if (pomoInited && !wasPomoActive) return;
+      pomoInited = true;
+      wasPomoActive = false;
       $('pomoText').textContent = '番茄钟未开始';
-      fill.style.width = '0';
+      $('pomoFill').style.width = '0';
       $('btnPomo').textContent = '开始番茄钟（25 + 5）';
       return;
     }
+    pomoInited = true;
+    wasPomoActive = true;
+    var fill = $('pomoFill');
     var left = p.endsAt - Date.now();
     var pct = Math.min(100, Math.max(0, (1 - left / p.totalMs) * 100));
     fill.style.width = pct + '%';

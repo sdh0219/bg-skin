@@ -93,6 +93,7 @@ function buildEffectCss(effect, overlay) {
     '  pointer-events: none;',
     `  z-index: ${z};`,
     '  overflow: hidden;',
+    '  contain: strict;',
     '}',
   ];
 
@@ -108,6 +109,7 @@ function buildEffectCss(effect, overlay) {
       '  background-image:',
       buildStarsDots() + ';',
       '  background-repeat: no-repeat;',
+      '  will-change: opacity;',
       '  animation: bg-skin-twinkle 4.5s ease-in-out infinite alternate;',
       '}',
       '@keyframes bg-skin-twinkle {',
@@ -131,6 +133,7 @@ function buildEffectCss(effect, overlay) {
       '  border-radius: 80% 0 80% 0;',
       '  opacity: var(--o);',
       '  transform: scale(var(--s));',
+      '  will-change: transform;',
       '  animation: bg-skin-sakura-fall var(--d) linear infinite;',
       '  animation-delay: var(--delay);',
       '}',
@@ -157,6 +160,7 @@ function buildEffectCss(effect, overlay) {
       '  background: linear-gradient(transparent, rgba(174, 194, 224, 0.72));',
       '  opacity: var(--o);',
       '  transform: rotate(10deg);',
+      '  will-change: transform;',
       '  animation: bg-skin-rain-fall var(--d) linear infinite;',
       '  animation-delay: var(--delay);',
       '}',
